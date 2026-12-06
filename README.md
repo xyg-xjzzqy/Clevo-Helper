@@ -8,6 +8,8 @@
 [![UI](https://img.shields.io/badge/UI-Rune_GPU_(Fluent_%2F_Mica)-38bdf8)](https://github.com/anomalyco/rune)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11_x64-0078d4?logo=windows)](https://www.microsoft.com/windows)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
+[![CI](https://github.com/xyg-xjzzqy/Clevo-Helper/actions/workflows/ci.yml/badge.svg)](https://github.com/xyg-xjzzqy/Clevo-Helper/actions/workflows/ci.yml)
+[![Downloads](https://img.shields.io/github/downloads/xyg-xjzzqy/Clevo-Helper/total?color=38bdf8)](https://github.com/xyg-xjzzqy/Clevo-Helper/releases)
 
 替代笨重的 UWP 原厂 Control Center —— 单文件约 **29 MB**，毫秒级冷启动，直接通过 `InsydeDCHU` / `ACPI` / `Win32` 控制硬件 EC。
 
