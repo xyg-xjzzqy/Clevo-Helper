@@ -1,0 +1,31 @@
+[package]
+name = "clevo-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+clevo-core = { path = "../clevo-core" }
+png = "0.18"
+rune = { git = "https://github.com/anomalyco/rune", rev = "c9fb705446913bf203fb29cb96e8ccc4a1d6ad1f" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    # 临时：定位 release 启动崩溃用的未处理异常过滤器。
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_LibraryLoader",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    # 检测「父进程作业对象带关闭即杀」，用于把自己脱离出去。
+    "Win32_System_JobObjects",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_UI_Input",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+] }

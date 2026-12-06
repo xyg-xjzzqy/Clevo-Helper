@@ -1,0 +1,33 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/clevo-core",
+    "crates/clevo-app",
+]
+
+[workspace.package]
+version = "2.0.1"
+edition = "2024"
+license = "MIT"
+
+[patch.crates-io]
+winit = { git = "https://github.com/anomalyco/rune", rev = "c9fb705446913bf203fb29cb96e8ccc4a1d6ad1f" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "c9fb705446913bf203fb29cb96e8ccc4a1d6ad1f" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "c9fb705446913bf203fb29cb96e8ccc4a1d6ad1f" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "c9fb705446913bf203fb29cb96e8ccc4a1d6ad1f" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "c9fb705446913bf203fb29cb96e8ccc4a1d6ad1f" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "c9fb705446913bf203fb29cb96e8ccc4a1d6ad1f" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "c9fb705446913bf203fb29cb96e8ccc4a1d6ad1f" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "c9fb705446913bf203fb29cb96e8ccc4a1d6ad1f" }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+opt-level = 3
+strip = "symbols"
+codegen-units = 16
+incremental = true

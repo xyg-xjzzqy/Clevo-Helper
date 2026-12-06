@@ -1,0 +1,36 @@
+# ---- Rust build output ----
+/target/
+**/*.pdb
+**/*.tmp
+**/*.rs.bk
+
+# ---- Local scratch (headless renders, QA dumps, probe logs, one-off patch scripts) ----
+/out/
+/dist/
+*.log
+crash.log
+
+# ---- Built binaries and OEM binaries (never distributed from this repo) ----
+*.exe
+*.dll
+*.sys
+*.msi
+
+# ---- Reference material kept locally only ----
+/Clevo-Control-Center/
+/docs/preview-*.png.bak
+
+# ---- Editor / IDE / OS ----
+.vs/
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ---- Internal notes ----
+.agents/
+ORIGINAL_REQUEST.md
+PROJECT.md
+TEST_INFRA.md

@@ -1,0 +1,11 @@
+# Launchers are cmd scripts read by cp936: keep them byte-exact, never re-encode on checkout.
+*.cmd   -text
+*.bat   -text
+
+# Normalise the text sources we do edit.
+*.rs    text eol=lf
+*.toml  text eol=lf
+*.md    text eol=lf
+*.py    text eol=lf
+*.yml   text eol=lf
+LICENSE text eol=lf

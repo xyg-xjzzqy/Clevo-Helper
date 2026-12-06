@@ -1,0 +1,39 @@
+[package]
+name = "clevo-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+libloading = "0.8"
+serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    # RegCreateKeyExW 的参数里带 SECURITY_ATTRIBUTES，windows-sys 把它关在这个
+    # feature 后面；privacy.rs 在 ConsentStore 键不存在时要走它建键。
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    # ACPI 桥（CLV0001）的 Fn 事件监听要 DeviceIoControl，属于 System::IO。
+    "Win32_System_IO",
+    # 原厂事件日志 IPC（OutLog / PowerBIOSServer_Out）。
+    "Win32_System_EventLog",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Graphics_Gdi",
+    # WcsSetDefaultColorProfile / WcsGetDefaultColorProfile*：Win10 起显示器
+    # 色彩配置文件走 mscms 的 WCS 关联，旧 SetICMProfileW 会直接失败。
+    "Win32_UI_ColorSystem",
+] }
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_Ole",
+    "Win32_System_Variant",
+    "Win32_System_Wmi",
+] }
