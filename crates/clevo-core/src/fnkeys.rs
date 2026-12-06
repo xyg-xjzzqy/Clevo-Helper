@@ -112,9 +112,7 @@ mod imp {
         CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
     };
     use windows_sys::Win32::System::IO::DeviceIoControl;
-    use windows_sys::Win32::System::Threading::{
-        CreateEventW, ResetEvent, WaitForSingleObject,
-    };
+    use windows_sys::Win32::System::Threading::{CreateEventW, ResetEvent, WaitForSingleObject};
 
     /// `\\?\ACPI#CLV0001#1#{86994c74-ad43-4812-b7e7-0c420b5c5fd7}` —— 与原厂一致。
     const DEVICE_PATH: &str = r"\\?\ACPI#CLV0001#1#{86994c74-ad43-4812-b7e7-0c420b5c5fd7}";
@@ -255,8 +253,7 @@ mod imp {
                     STATE.store(1, Ordering::Relaxed);
                     crate::log_line("fnkeys: listening on ACPI bridge");
                     loop {
-                        let waited =
-                            unsafe { WaitForSingleObject(event.0, WAIT_TIMEOUT_MS) };
+                        let waited = unsafe { WaitForSingleObject(event.0, WAIT_TIMEOUT_MS) };
                         if waited != 0 {
                             // 超时：继续等，顺便让线程有机会被回收。
                             continue;

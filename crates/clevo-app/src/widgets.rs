@@ -106,7 +106,9 @@ pub fn fan_curve_canvas(
                             best = Some((distance, index));
                         }
                     }
-                    s.fan_curve_grab = best.filter(|(distance, _)| *distance <= 26.0).map(|(_, i)| i);
+                    s.fan_curve_grab = best
+                        .filter(|(distance, _)| *distance <= 26.0)
+                        .map(|(_, i)| i);
                     if let Some(index) = s.fan_curve_grab {
                         s.drag_fan_point(index, to_temp(d.x), to_duty(d.y));
                     }
@@ -179,11 +181,7 @@ pub fn temp_trend_chart(history: &[(u8, u8)], t: AppTheme) -> El {
             row()
                 .w_full()
                 .center_y()
-                .child(
-                    text("温度趋势")
-                        .font(FONT_CARD_TITLE)
-                        .color(t.text),
-                )
+                .child(text("温度趋势").font(FONT_CARD_TITLE).color(t.text))
                 .child(el().grow(1.0))
                 .child(
                     row()
@@ -272,9 +270,13 @@ pub fn keyboard_preview(powered: bool, brightness: u8, color: RgbColor, t: AppTh
                 .w_full()
                 .center_y()
                 .child(
-                    text(if lit { "键盘已点亮" } else { "键盘背光关闭" })
-                        .font(FONT_CAPTION)
-                        .color(t.text_muted),
+                    text(if lit {
+                        "键盘已点亮"
+                    } else {
+                        "键盘背光关闭"
+                    })
+                    .font(FONT_CAPTION)
+                    .color(t.text_muted),
                 )
                 .child(el().grow(1.0))
                 .child(
@@ -356,7 +358,13 @@ pub fn battery_days_chart(days: &[clevo_core::BatteryDay], t: AppTheme) -> El {
                 .w_full()
                 .gap(8.0)
                 .center_y()
-                .child(text("每日使用").font(FONT_CARD_TITLE).color(t.text).grow(1.0).min_w(0.0))
+                .child(
+                    text("每日使用")
+                        .font(FONT_CARD_TITLE)
+                        .color(t.text)
+                        .grow(1.0)
+                        .min_w(0.0),
+                )
                 .child(legend_chip("插电", t.accent.alpha(0.28), t))
                 .child(legend_chip("用电池", t.accent, t)),
         )

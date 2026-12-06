@@ -1,12 +1,12 @@
 use crate::hotkey::{AppConfig, HotkeyBinding, HotkeyController, load_config, save_config};
 use crate::tray::build_tray_menu;
-use clevo_core::{autostart, oem_service};
 use clevo_core::{
     BatteryChargeLimit, BatteryHealth, FanMode, GpuMuxMode, GpuMuxState, HardwareCapabilities,
     HardwareDiagnostics, HwService, KeyboardHwSettings, KeyboardLightingState, KeyboardZone,
     MockHwService, PowerMode, PowerPlan, RgbColor, RgbEffectMode, TelemetryData,
     create_hw_service_with_diag, query_system_metrics, query_system_power_state,
 };
+use clevo_core::{autostart, oem_service};
 use rune::Tray;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -308,7 +308,6 @@ pub struct AppState {
     pub volumes: Vec<clevo_core::VolumeInfo>,
     pub storage_due: bool,
 
-
     pub telemetry: TelemetryData,
     pub temp_history: Vec<(u8, u8)>,
     pub cpu_load: f64,
@@ -360,7 +359,10 @@ impl AppState {
         let (hw, diagnostics): (Arc<dyn HwService>, HardwareDiagnostics) = if live_probe {
             create_hw_service_with_diag()
         } else {
-            (Arc::new(MockHwService::new()), HardwareDiagnostics::default())
+            (
+                Arc::new(MockHwService::new()),
+                HardwareDiagnostics::default(),
+            )
         };
         let capabilities = hw.capabilities();
         let is_live_hardware = hw.is_live_hardware();
@@ -407,7 +409,11 @@ impl AppState {
         // 放到切换灯效页时再读（见 `refresh_boot_effect`），启动路径只做零风险的事。
         let boot_effect_override = false;
         // 风扇表能不能读回来，同样要在 `hw` 被移进字段之前问一次。
-        let ec_fan_table = if live_probe { hw.ec_fan_table_available() } else { false };
+        let ec_fan_table = if live_probe {
+            hw.ec_fan_table_available()
+        } else {
+            false
+        };
         // 固件功耗墙要在 `hw` 被移进字段之前读出来。
         let power_limits = if live_probe {
             hw.read_power_limits()
@@ -620,10 +626,7 @@ impl AppState {
             kb,
             kb_on,
             kb_pending: None,
-            temp_history: vec![
-                (telemetry.cpu_temp_c.max(48), telemetry.gpu_temp_c.max(42));
-                16
-            ],
+            temp_history: vec![(telemetry.cpu_temp_c.max(48), telemetry.gpu_temp_c.max(42)); 16],
             telemetry,
             cpu_load: 18.0,
             ram_percent: metrics.ram_usage_percent,
@@ -636,7 +639,7 @@ impl AppState {
             anti_dust_active: false,
             anti_dust_until: None,
             minimize_to_tray: cfg.minimize_to_tray,
-        quitting: false,
+            quitting: false,
             auto_start: if live_probe {
                 autostart::is_auto_start_enabled()
             } else {
@@ -808,8 +811,8 @@ impl AppState {
     pub fn set_power_mode(&mut self, mode: PowerMode) {
         match self.hw.set_power_mode(mode) {
             Ok(()) => {
-            // 原厂 IPC：把「模式变了」写进 OutLog，装着的原厂软件能跟上。
-            let _ = clevo_core::oem_ipc::power_mode(mode as u8);
+                // 原厂 IPC：把「模式变了」写进 OutLog，装着的原厂软件能跟上。
+                let _ = clevo_core::oem_ipc::power_mode(mode as u8);
                 self.power_mode = mode;
                 self.fan_mode = self.hw.get_fan_mode();
                 self.fan_offset = self.hw.get_fan_offset();
@@ -865,9 +868,13 @@ impl AppState {
         self.perf_profile_link = !self.perf_profile_link;
         self.persist_config();
         if self.perf_profile_link {
-            self.set_status_toast("已开启联动：切性能模式会一起改电源方案、处理器上限与睿频".to_string());
+            self.set_status_toast(
+                "已开启联动：切性能模式会一起改电源方案、处理器上限与睿频".to_string(),
+            );
         } else {
-            self.set_status_toast("已关闭联动：切性能模式只改 EC 模式，Windows 策略自己管".to_string());
+            self.set_status_toast(
+                "已关闭联动：切性能模式只改 EC 模式，Windows 策略自己管".to_string(),
+            );
         }
     }
 
@@ -914,7 +921,7 @@ impl AppState {
         let stopped_dust = self.halt_anti_dust();
         match self.hw.set_fan_mode(mode) {
             Ok(()) => {
-            let _ = clevo_core::oem_ipc::fan_mode(mode as u8);
+                let _ = clevo_core::oem_ipc::fan_mode(mode as u8);
                 self.fan_mode = mode;
                 self.status_message = None;
                 // 强冷必须在风扇策略写完之后才清：EC 收到风扇策略会把强冷位重新拉起来，
@@ -991,7 +998,8 @@ impl AppState {
 
     pub fn toggle_fan_curve(&mut self) {
         let next = !self.fan_curve_enabled;
-        if next && !(self.capabilities.supports_fan_control && self.capabilities.supports_fan_offset)
+        if next
+            && !(self.capabilities.supports_fan_control && self.capabilities.supports_fan_offset)
         {
             self.set_status_toast("本机型没有可写的风扇通道，无法接管风曲线");
             return;
@@ -1144,7 +1152,11 @@ impl AppState {
                 } else {
                     "风扇恢复正常策略"
                 };
-                let title = if next { "强冷已开启" } else { "强冷已关闭" };
+                let title = if next {
+                    "强冷已开启"
+                } else {
+                    "强冷已关闭"
+                };
                 crate::osd::notify(crate::osd::OsdIcon::Bolt, title, detail);
             }
             Err(e) => self.status_message = Some(e.message),
@@ -1158,7 +1170,11 @@ impl AppState {
         self.hw.set_keyboard_power(on);
         self.kb = self.hw.get_keyboard_state();
         self.kb_on = on;
-        self.kb_pending = if self.kb.is_powered == on { None } else { Some(on) };
+        self.kb_pending = if self.kb.is_powered == on {
+            None
+        } else {
+            Some(on)
+        };
         if let Ok(mut bg) = self.bg.lock() {
             bg.kb_powered = self.kb.is_powered;
         }
@@ -1355,7 +1371,12 @@ impl AppState {
         self.fn_listener = clevo_core::fnkeys::state();
         match event.id {
             id::MODE_CYCLE => {
-                let order = [PowerMode::Quiet, PowerMode::PowerSaving, PowerMode::Entertainment, PowerMode::Performance];
+                let order = [
+                    PowerMode::Quiet,
+                    PowerMode::PowerSaving,
+                    PowerMode::Entertainment,
+                    PowerMode::Performance,
+                ];
                 let next = match order.iter().position(|m| *m == self.power_mode) {
                     Some(i) => order[(i + 1) % order.len()],
                     None => PowerMode::Quiet,
@@ -1414,12 +1435,24 @@ impl AppState {
                 self.on_battery = !on_ac;
                 crate::osd::notify(
                     crate::osd::OsdIcon::Battery,
-                    if on_ac { "已接通电源" } else { "已改用电池" },
-                    if on_ac { "充电策略按当前上限执行" } else { "功耗与亮度会自动收敛" },
+                    if on_ac {
+                        "已接通电源"
+                    } else {
+                        "已改用电池"
+                    },
+                    if on_ac {
+                        "充电策略按当前上限执行"
+                    } else {
+                        "功耗与亮度会自动收敛"
+                    },
                 );
             }
             id::MIC_MUTE => {
-                crate::osd::notify(crate::osd::OsdIcon::Guard, "麦克风静音", "由系统音量键接管，面板不改动");
+                crate::osd::notify(
+                    crate::osd::OsdIcon::Guard,
+                    "麦克风静音",
+                    "由系统音量键接管，面板不改动",
+                );
             }
             x if id::LOCKS.contains(&x) => {
                 let label = match event.id {
@@ -1447,27 +1480,26 @@ impl AppState {
 pub const SWATCH_PALETTE: [RgbColor; 16] = {
     use RgbColor as C;
     [
-            C::new(255, 0, 0),
-            C::new(255, 96, 0),
-            C::new(255, 176, 0),
-            C::new(255, 240, 0),
-            C::new(170, 255, 0),
-            C::new(64, 255, 0),
-            C::new(0, 255, 64),
-            C::new(0, 255, 190),
-            C::new(0, 220, 255),
-            C::new(0, 130, 255),
-            C::new(48, 64, 255),
-            C::new(130, 48, 255),
-            C::new(220, 48, 255),
-            C::new(255, 48, 190),
-            C::new(255, 80, 120),
-            C::new(255, 255, 255),
+        C::new(255, 0, 0),
+        C::new(255, 96, 0),
+        C::new(255, 176, 0),
+        C::new(255, 240, 0),
+        C::new(170, 255, 0),
+        C::new(64, 255, 0),
+        C::new(0, 255, 64),
+        C::new(0, 255, 190),
+        C::new(0, 220, 255),
+        C::new(0, 130, 255),
+        C::new(48, 64, 255),
+        C::new(130, 48, 255),
+        C::new(220, 48, 255),
+        C::new(255, 48, 190),
+        C::new(255, 80, 120),
+        C::new(255, 255, 255),
     ]
 };
 
 impl AppState {
-
     pub fn toggle_anti_dust_on_boot(&mut self) {
         self.anti_dust_on_boot = !self.anti_dust_on_boot;
         self.persist_config();
@@ -1541,7 +1573,9 @@ impl AppState {
             Ok(applied) => {
                 self.cpu_tuning = Some(applied);
                 if mode.limits_turbo() {
-                    self.set_status_toast("睿频已关闭：CPU 不再超过基准频率，续航变长、性能下降".to_string());
+                    self.set_status_toast(
+                        "睿频已关闭：CPU 不再超过基准频率，续航变长、性能下降".to_string(),
+                    );
                 } else {
                     self.set_status_toast(format!("睿频已改为「{}」", mode.label()));
                 }
@@ -1563,7 +1597,10 @@ impl AppState {
                 .map(|t| t.boost)
                 .unwrap_or(clevo_core::BoostMode::Enabled);
             self.cpu_tuning = Some(clevo_core::CpuTuning { boost, epp: pct });
-            self.set_status_toast(format!("（模拟）能效偏好已设为「{}」", clevo_core::epp_label(pct)));
+            self.set_status_toast(format!(
+                "（模拟）能效偏好已设为「{}」",
+                clevo_core::epp_label(pct)
+            ));
             return;
         }
         match clevo_core::set_cpu_epp(pct) {
@@ -1607,7 +1644,10 @@ impl AppState {
         match clevo_core::set_cpu_limits(next) {
             Ok(applied) => {
                 self.cpu_limits = Some(applied);
-                self.set_status_toast(format!("处理器状态已设为 {}（上限即频率上限）", applied.label()));
+                self.set_status_toast(format!(
+                    "处理器状态已设为 {}（上限即频率上限）",
+                    applied.label()
+                ));
             }
             Err(e) => self.set_status_toast(format!("写入处理器状态失败：{}", e.message)),
         }
@@ -1774,10 +1814,7 @@ impl AppState {
             self.set_status_toast("没有读到处理器或显卡信息（WMI 查询失败）");
             return;
         }
-        self.set_status_toast(format!(
-            "已刷新：{} 个显示适配器",
-            gpus.len()
-        ));
+        self.set_status_toast(format!("已刷新：{} 个显示适配器", gpus.len()));
         if cpu.is_some() {
             self.cpu_info = cpu;
         }
@@ -1929,11 +1966,11 @@ impl AppState {
                 anti_dust_on_boot: self.anti_dust_on_boot,
                 osd_enabled: self.osd_enabled,
                 perf_profile_link: self.perf_profile_link,
-            auto_start: self.auto_start_intent,
+                auto_start: self.auto_start_intent,
                 fan_curve: self.fan_curve.clone(),
                 fan_curve_enabled: self.fan_curve_enabled,
                 battery_refresh_started: self.battery_refresh_started,
-            battery_refresh_noted: self.battery_refresh_noted,
+                battery_refresh_noted: self.battery_refresh_noted,
                 battery_refresh_lifted: self.battery_refresh_lifted,
                 blue_light_level: self.blue_light_level,
                 color_temp: self.color_temp,
@@ -2154,11 +2191,7 @@ impl AppState {
 
     /// 托盘的「护眼滤镜」：开就是一档，关就是 0。细档在设备页里调。
     pub fn toggle_blue_light(&mut self) {
-        let next = if self.blue_light_level == 0 {
-            1
-        } else {
-            0
-        };
+        let next = if self.blue_light_level == 0 { 1 } else { 0 };
         self.set_blue_light(next);
     }
 
@@ -2167,7 +2200,10 @@ impl AppState {
         if self.simulated() {
             self.auto_start = next;
             self.auto_start_intent = next;
-            self.set_status_toast(format!("（模拟）开机自启已{}", if next { "开启" } else { "关闭" }));
+            self.set_status_toast(format!(
+                "（模拟）开机自启已{}",
+                if next { "开启" } else { "关闭" }
+            ));
             return;
         }
         match autostart::set_auto_start_enabled(next) {
@@ -2245,11 +2281,10 @@ impl AppState {
 
     pub fn toggle_win_disable(&mut self) {
         let next = !self.kb_hw.win_disabled;
-        match self.hw.set_keyboard_hw_settings(
-            self.kb_hw.fn_lock,
-            next,
-            self.kb_hw.win_fn_swapped,
-        ) {
+        match self
+            .hw
+            .set_keyboard_hw_settings(self.kb_hw.fn_lock, next, self.kb_hw.win_fn_swapped)
+        {
             Ok(()) => {
                 self.kb_hw.win_disabled = next;
                 self.set_status_toast(if next {
@@ -2264,11 +2299,10 @@ impl AppState {
 
     pub fn toggle_win_fn_swap(&mut self) {
         let next = !self.kb_hw.win_fn_swapped;
-        match self.hw.set_keyboard_hw_settings(
-            self.kb_hw.fn_lock,
-            self.kb_hw.win_disabled,
-            next,
-        ) {
+        match self
+            .hw
+            .set_keyboard_hw_settings(self.kb_hw.fn_lock, self.kb_hw.win_disabled, next)
+        {
             Ok(()) => {
                 self.kb_hw.win_fn_swapped = next;
                 self.set_status_toast(if next {
@@ -2285,11 +2319,7 @@ impl AppState {
         let valid_stop = if self.battery_limit.stop_options.contains(&stop_pct) {
             stop_pct
         } else {
-            *self
-                .battery_limit
-                .stop_options
-                .last()
-                .unwrap_or(&stop_pct)
+            *self.battery_limit.stop_options.last().unwrap_or(&stop_pct)
         };
         let valid_start = self
             .battery_limit
@@ -2454,11 +2484,7 @@ impl AppState {
         match clevo_core::set_display_brightness(target) {
             Ok(now) => {
                 self.display_brightness = Some(now);
-                crate::osd::notify(
-                    crate::osd::OsdIcon::Screen,
-                    "屏幕亮度",
-                    format!("{now}%"),
-                );
+                crate::osd::notify(crate::osd::OsdIcon::Screen, "屏幕亮度", format!("{now}%"));
                 self.set_status_toast(format!("屏幕亮度已设为 {now}%"));
             }
             Err(e) => self.set_status_toast(e.message),
@@ -2503,7 +2529,10 @@ impl AppState {
         let next = !self.system_dark.unwrap_or(false);
         if self.simulated() {
             self.system_dark = Some(next);
-            self.set_status_toast(format!("（模拟）已切到{}模式", if next { "深色" } else { "浅色" }));
+            self.set_status_toast(format!(
+                "（模拟）已切到{}模式",
+                if next { "深色" } else { "浅色" }
+            ));
             return;
         }
         match clevo_core::set_system_dark_mode(next) {
@@ -2530,7 +2559,10 @@ impl AppState {
                 } else {
                     Some(mode)
                 };
-                self.set_status_toast(format!("显卡模式已设为「{}」，重启电脑后生效", mode.label()));
+                self.set_status_toast(format!(
+                    "显卡模式已设为「{}」，重启电脑后生效",
+                    mode.label()
+                ));
                 crate::osd::notify(
                     crate::osd::OsdIcon::Mux,
                     "显卡模式",
@@ -2562,7 +2594,10 @@ impl AppState {
         let next = !self.camera_allowed.unwrap_or(true);
         if self.simulated() {
             self.camera_allowed = Some(next);
-            self.set_status_toast(format!("（模拟）摄像头已{}", if next { "允许" } else { "禁止" }));
+            self.set_status_toast(format!(
+                "（模拟）摄像头已{}",
+                if next { "允许" } else { "禁止" }
+            ));
             return;
         }
         match clevo_core::set_camera_allowed(next) {
@@ -2785,9 +2820,7 @@ pub fn compute_rgb_frame(mode: RgbEffectMode, speed_level: u8, base: RgbColor, t
                 (f64::from(base.b) * b) as u8,
             )
         }
-        RgbEffectMode::Cycle | RgbEffectMode::Wave => {
-            hsv_to_rgb((phase * 45.0) % 360.0, 0.9, 1.0)
-        }
+        RgbEffectMode::Cycle | RgbEffectMode::Wave => hsv_to_rgb((phase * 45.0) % 360.0, 0.9, 1.0),
         RgbEffectMode::Flash => {
             if ((phase * 3.0) as u64).is_multiple_of(2) {
                 base

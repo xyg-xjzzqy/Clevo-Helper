@@ -122,7 +122,8 @@ impl CpuLoadSampler {
                 return 0.0;
             }
 
-            let to_u64 = |ft: FILETIME| ((ft.dwHighDateTime as u64) << 32) | (ft.dwLowDateTime as u64);
+            let to_u64 =
+                |ft: FILETIME| ((ft.dwHighDateTime as u64) << 32) | (ft.dwLowDateTime as u64);
             let idle_v = to_u64(idle);
             let kernel_v = to_u64(kernel);
             let user_v = to_u64(user);

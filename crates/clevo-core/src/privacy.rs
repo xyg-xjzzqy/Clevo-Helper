@@ -18,7 +18,7 @@ mod imp {
     use windows_sys::Win32::Foundation::ERROR_SUCCESS;
     use windows_sys::Win32::System::Registry::{
         HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE, REG_SZ, RegCloseKey, RegOpenKeyExW,
-        RegQueryValueExW, RegSetValueExW, RegSetKeyValueW,
+        RegQueryValueExW, RegSetKeyValueW, RegSetValueExW,
     };
 
     fn wide(text: &str) -> Vec<u16> {
@@ -31,7 +31,8 @@ mod imp {
         unsafe {
             let sub = wide(WEBCAM_KEY);
             let mut key: *mut core::ffi::c_void = std::ptr::null_mut();
-            if RegOpenKeyExW(HKEY_CURRENT_USER, sub.as_ptr(), 0, KEY_READ, &mut key) != ERROR_SUCCESS
+            if RegOpenKeyExW(HKEY_CURRENT_USER, sub.as_ptr(), 0, KEY_READ, &mut key)
+                != ERROR_SUCCESS
             {
                 return None;
             }
@@ -82,7 +83,7 @@ mod imp {
                 return Ok(());
             }
             // 退一步：手工建键 + 写值。
-            use windows_sys::Win32::System::Registry::{RegCreateKeyExW, REG_OPTION_NON_VOLATILE};
+            use windows_sys::Win32::System::Registry::{REG_OPTION_NON_VOLATILE, RegCreateKeyExW};
             let mut key: *mut core::ffi::c_void = std::ptr::null_mut();
             let mut disposition = 0u32;
             let rc = RegCreateKeyExW(

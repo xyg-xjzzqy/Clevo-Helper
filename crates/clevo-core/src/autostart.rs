@@ -72,9 +72,7 @@ mod win_impl {
             std::fs::write(&xml_path, utf16le_with_bom(&xml))
                 .map_err(|e| format!("写入任务定义失败：{e}"))?;
             let xml_arg = xml_path.to_string_lossy().to_string();
-            let out = schtasks(&[
-                "/Create", "/TN", TASK_NAME, "/XML", &xml_arg, "/F",
-            ]);
+            let out = schtasks(&["/Create", "/TN", TASK_NAME, "/XML", &xml_arg, "/F"]);
             let _ = std::fs::remove_file(&xml_path);
             let out = out?;
             if out.status.success() {
@@ -264,7 +262,9 @@ mod tests {
         assert!(xml.contains("<RunLevel>HighestAvailable</RunLevel>"));
         assert!(xml.contains("<LogonType>InteractiveToken</LogonType>"));
         assert!(xml.contains("<Delay>PT20S</Delay>"));
-        assert!(xml.contains(r"<Command>C:\Program Files\ClevoControlPanel-v2.0.1\clevo-app.exe</Command>"));
+        assert!(xml.contains(
+            r"<Command>C:\Program Files\ClevoControlPanel-v2.0.1\clevo-app.exe</Command>"
+        ));
         // 登录后只在托盘里待着：任务必须带 --minimized，否则开机就弹面板抢焦点。
         assert!(xml.contains(r"<Arguments>--minimized</Arguments>"));
         assert!(xml.contains(r"<UserId>DESKTOP\X</UserId>"));

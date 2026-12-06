@@ -47,19 +47,15 @@ impl LoadedDchu {
         // SAFETY: Loading OEM InsydeDCHU.dll from known local or OEM paths.
         let lib = unsafe { Library::new(path) }.ok()?;
         unsafe {
-            let get_int: Symbol<FnGetDchuDataInteger> =
-                lib.get(b"GetDCHU_Data_Integer\0").ok()?;
-            let get_buf: Symbol<FnGetDchuDataBuffer> =
-                lib.get(b"GetDCHU_Data_Buffer\0").ok()?;
+            let get_int: Symbol<FnGetDchuDataInteger> = lib.get(b"GetDCHU_Data_Integer\0").ok()?;
+            let get_buf: Symbol<FnGetDchuDataBuffer> = lib.get(b"GetDCHU_Data_Buffer\0").ok()?;
             let set_data: Symbol<FnSetDchuData> = lib.get(b"SetDCHU_Data\0").ok()?;
             let set_data_ex = lib
                 .get::<FnSetDchuDataEx>(b"SetDCHU_DataEx\0")
                 .ok()
                 .map(|s| *s);
-            let read_settings: Symbol<FnReadAppSettings> =
-                lib.get(b"ReadAppSettings\0").ok()?;
-            let write_settings: Symbol<FnWriteAppSettings> =
-                lib.get(b"WriteAppSettings\0").ok()?;
+            let read_settings: Symbol<FnReadAppSettings> = lib.get(b"ReadAppSettings\0").ok()?;
+            let write_settings: Symbol<FnWriteAppSettings> = lib.get(b"WriteAppSettings\0").ok()?;
 
             Some(Self {
                 path: path.to_path_buf(),
@@ -267,9 +263,8 @@ impl DchuTransport for DchuNative {
         let page = app_settings::page(key);
         let offset = app_settings::offset(key);
         // SAFETY: `out` has 256 writable bytes, which is what the driver writes.
-        let ok = unsafe {
-            (dchu.read_settings)(page, offset, length as i32, out.as_mut_ptr()) != 0
-        };
+        let ok =
+            unsafe { (dchu.read_settings)(page, offset, length as i32, out.as_mut_ptr()) != 0 };
         if !ok {
             return None;
         }
@@ -288,9 +283,7 @@ impl DchuTransport for DchuNative {
         let page = app_settings::page(key);
         let offset = app_settings::offset(key);
         // SAFETY: `data` has `data.len()` readable bytes.
-        unsafe {
-            (dchu.write_settings)(page, offset, data.len() as i32, data.as_ptr()) != 0
-        }
+        unsafe { (dchu.write_settings)(page, offset, data.len() as i32, data.as_ptr()) != 0 }
     }
 
     fn try_send_command(&self, command: i32, payload: &[u8]) -> bool {

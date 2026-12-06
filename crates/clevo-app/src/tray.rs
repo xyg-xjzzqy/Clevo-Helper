@@ -20,8 +20,8 @@ fn render_blue_c_rgba(size: usize) -> Vec<u8> {
             let dist = (dx * dx + dy * dy).sqrt();
             if dist <= outer_r + 0.8 {
                 let edge_alpha = ((outer_r + 0.5 - dist).clamp(0.0, 1.0) * 255.0) as u8;
-                let on_ring = (ring_in..=ring_out).contains(&dist)
-                    && !(dx > gap_x && dy.abs() < gap_y);
+                let on_ring =
+                    (ring_in..=ring_out).contains(&dist) && !(dx > gap_x && dy.abs() < gap_y);
                 if on_ring {
                     rgba[idx] = 255;
                     rgba[idx + 1] = 255;
@@ -284,7 +284,9 @@ mod tests {
             ..TraySig::default()
         });
         assert!(
-            !checked_ids(&fanless_kb).iter().any(|(id, _)| *id == "kb_power"),
+            !checked_ids(&fanless_kb)
+                .iter()
+                .any(|(id, _)| *id == "kb_power"),
             "无背光键盘不该出现背光项"
         );
     }

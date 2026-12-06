@@ -57,7 +57,10 @@ pub fn icon_bolt(color: Color, size: f32) -> El {
         .line_to([18.0, 10.5])
         .line_to([12.5, 10.5])
         .close();
-    icon_canvas(Shape::new().stroke_path(&p, 1.9, LineCap::Round, color), size)
+    icon_canvas(
+        Shape::new().stroke_path(&p, 1.9, LineCap::Round, color),
+        size,
+    )
 }
 
 /// Fan / wind blades icon for Cooling tab & Maximum mode.
@@ -65,12 +68,10 @@ pub fn icon_fan(color: Color, size: f32) -> El {
     let mut s = Shape::new();
     for k in 0..4 {
         let a = k as f32 * std::f32::consts::FRAC_PI_2;
-        let p = Path::new()
-            .move_to([12.0, 12.0])
-            .quad_to(
-                [12.0 + (a + 0.55).cos() * 8.5, 12.0 + (a + 0.55).sin() * 8.5],
-                [12.0 + a.cos() * 9.0, 12.0 + a.sin() * 9.0],
-            );
+        let p = Path::new().move_to([12.0, 12.0]).quad_to(
+            [12.0 + (a + 0.55).cos() * 8.5, 12.0 + (a + 0.55).sin() * 8.5],
+            [12.0 + a.cos() * 9.0, 12.0 + a.sin() * 9.0],
+        );
         s = s.stroke_path(&p, 2.0, LineCap::Round, color);
     }
     let hub: Vec<[f32; 2]> = (0..12)
@@ -136,7 +137,10 @@ pub fn icon_quiet(color: Color, size: f32) -> El {
         .quad_to([5.5, 18.5], [12.5, 18.5])
         .quad_to([16.5, 18.5], [18.5, 15.5])
         .close();
-    icon_canvas(Shape::new().stroke_path(&p, 1.8, LineCap::Round, color), size)
+    icon_canvas(
+        Shape::new().stroke_path(&p, 1.8, LineCap::Round, color),
+        size,
+    )
 }
 
 /// Leaf / eco icon for Power Saving mode.
@@ -301,9 +305,13 @@ pub fn icon_power(color: Color, size: f32) -> El {
         let rad = deg.to_radians();
         arc.push([12.0 + rad.cos() * 7.2, 12.5 + rad.sin() * 7.2]);
     }
-    let s = Shape::new()
-        .stroke(arc, 1.9, color)
-        .line([12.0, 4.0], [12.0, 11.5], 2.0, LineCap::Round, color);
+    let s = Shape::new().stroke(arc, 1.9, color).line(
+        [12.0, 4.0],
+        [12.0, 11.5],
+        2.0,
+        LineCap::Round,
+        color,
+    );
     icon_canvas(s, size)
 }
 
@@ -358,7 +366,10 @@ pub fn icon_shield(color: Color, size: f32) -> El {
         .quad_to([5.5, 17.5], [5.0, 12.0])
         .line_to([5.0, 6.5])
         .close();
-    icon_canvas(Shape::new().stroke_path(&p, 1.8, LineCap::Round, color), size)
+    icon_canvas(
+        Shape::new().stroke_path(&p, 1.8, LineCap::Round, color),
+        size,
+    )
 }
 
 /// Palette icon for Appearance / RGB colors.

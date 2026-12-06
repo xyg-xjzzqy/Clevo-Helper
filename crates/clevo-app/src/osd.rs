@@ -5,9 +5,7 @@
 //! 这里用 rune 的 overlay 做：独立于面板窗口，永远置顶、不吃焦点、不吃鼠标，
 //! 面板收在托盘里也照样能弹。
 
-use rune::{
-    Align, Color, Cx, El, OverlaySpec, ScreenEdge, col, el, row, text,
-};
+use rune::{Align, Color, Cx, El, OverlaySpec, ScreenEdge, col, el, row, text};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -221,7 +219,16 @@ fn view(s: &Shared, _cx: &mut Cx<Shared>) -> El {
         .radius(10.0)
         .fill(PANEL_BG)
         .border(1.0, PANEL_BORDER)
-        .shadow(0.0, 10.0, Color { r: 0.0, g: 0.0, b: 0.0, a: 0.35 })
+        .shadow(
+            0.0,
+            10.0,
+            Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.35,
+            },
+        )
         .child(
             row()
                 .w_full()
@@ -234,18 +241,8 @@ fn view(s: &Shared, _cx: &mut Cx<Shared>) -> El {
                         .grow(1.0)
                         .min_w(0.0)
                         .gap(2.0)
-                        .child(
-                            text(title)
-                                .font(FONT_BODY_STRONG)
-                                .color(TITLE)
-                                .nowrap(),
-                        )
-                        .child(
-                            text(detail)
-                                .font(FONT_CAPTION)
-                                .color(DETAIL)
-                                .nowrap(),
-                        ),
+                        .child(text(title).font(FONT_BODY_STRONG).color(TITLE).nowrap())
+                        .child(text(detail).font(FONT_CAPTION).color(DETAIL).nowrap()),
                 ),
         )
 }
@@ -261,10 +258,14 @@ fn badge(icon: OsdIcon) -> El {
         OsdIcon::Mux => crate::icons::icon_chip(ACCENT, 18.0),
         OsdIcon::Guard => crate::icons::icon_shield(ACCENT, 18.0),
     };
-    el()
-        .size(30.0, 30.0)
+    el().size(30.0, 30.0)
         .radius(8.0)
-        .fill(Color { r: 1.0, g: 1.0, b: 1.0, a: 0.07 })
+        .fill(Color {
+            r: 1.0,
+            g: 1.0,
+            b: 1.0,
+            a: 0.07,
+        })
         .center()
         .child(glyph)
 }

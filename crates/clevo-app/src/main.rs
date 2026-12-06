@@ -110,8 +110,8 @@ mod work_area {
     use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         EnumWindows, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
-        SPI_GETWORKAREA,
-        SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos, SystemParametersInfoW,
+        SPI_GETWORKAREA, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos,
+        SystemParametersInfoW,
     };
 
     /// Bottom-right corner of `work` (`[left, top, right, bottom]`, physical px)
@@ -147,7 +147,12 @@ mod work_area {
         if pid != search.pid {
             return 1;
         }
-        let mut rect = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+        let mut rect = RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
         if unsafe { GetWindowRect(hwnd, &mut rect) } == 0 {
             return 1;
         }
@@ -179,12 +184,20 @@ mod work_area {
 
     /// 同上的诊断版：命中面板窗口就回传 `(hwnd, 宽, 高, 是否可见)`。
     pub(super) fn panel_probe() -> Option<(isize, i32, i32, bool)> {
-        let mut search = Search { pid: std::process::id(), hwnd: std::ptr::null_mut() };
+        let mut search = Search {
+            pid: std::process::id(),
+            hwnd: std::ptr::null_mut(),
+        };
         unsafe { EnumWindows(Some(find_panel), &mut search as *mut Search as LPARAM) };
         if search.hwnd.is_null() {
             return None;
         }
-        let mut rect = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+        let mut rect = RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
         if unsafe { GetWindowRect(search.hwnd, &mut rect) } == 0 {
             return None;
         }
@@ -204,13 +217,21 @@ mod work_area {
     /// which is what keeps the panel from jumping when it is re-opened from the
     /// tray after the window had been closed.
     pub(super) fn dock_panel(margin: f32) -> Option<(i32, i32)> {
-        let mut search = Search { pid: std::process::id(), hwnd: std::ptr::null_mut() };
+        let mut search = Search {
+            pid: std::process::id(),
+            hwnd: std::ptr::null_mut(),
+        };
         unsafe { EnumWindows(Some(find_panel), &mut search as *mut Search as LPARAM) };
         if search.hwnd.is_null() {
             return None;
         }
 
-        let mut work = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+        let mut work = RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
         let ok = unsafe {
             SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut work as *mut RECT as *mut c_void, 0)
         };
@@ -218,7 +239,12 @@ mod work_area {
             return None;
         }
 
-        let mut rect = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+        let mut rect = RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
         if unsafe { GetWindowRect(search.hwnd, &mut rect) } == 0 {
             return None;
         }
@@ -226,7 +252,11 @@ mod work_area {
         let dpi = unsafe { GetDpiForWindow(search.hwnd) };
         let scale = if dpi == 0 { 1.0_f32 } else { dpi as f32 / 96.0 };
         let margin_px = (margin * scale).round() as i32;
-        let (x, y) = corner([work.left, work.top, work.right, work.bottom], size, margin_px);
+        let (x, y) = corner(
+            [work.left, work.top, work.right, work.bottom],
+            size,
+            margin_px,
+        );
         if x != rect.left || y != rect.top {
             unsafe {
                 SetWindowPos(
@@ -280,27 +310,27 @@ pub(crate) fn is_headless_run() -> bool {
 }
 
 /// 一次性的排查开关（打完就跑就退）。
-    ///
-    /// 这些运行不能走「交接给资源管理器」：交接会把进程换成 explorer 拉起的
-    /// 那一个，它的 stdout 不在当前控制台里，诊断输出就跟着丢了（`--resume-probe`
-    /// 第一次跑出来是空文件就是这个原因）。
-    fn is_probe_run() -> bool {
-        const FLAGS: [&str; 9] = [
-            "--dock",
-            "--profile",
-            "--battery",
-            "--kb-state",
-            "--turbo-state",
-            "--brightness",
-            "--oem-ipc",
-            "--fnkeys-probe",
-            "--resume-probe",
-        ];
-        let args: Vec<String> = std::env::args().collect();
-        FLAGS.iter().any(|f| args.iter().any(|a| a == f))
-    }
+///
+/// 这些运行不能走「交接给资源管理器」：交接会把进程换成 explorer 拉起的
+/// 那一个，它的 stdout 不在当前控制台里，诊断输出就跟着丢了（`--resume-probe`
+/// 第一次跑出来是空文件就是这个原因）。
+fn is_probe_run() -> bool {
+    const FLAGS: [&str; 9] = [
+        "--dock",
+        "--profile",
+        "--battery",
+        "--kb-state",
+        "--turbo-state",
+        "--brightness",
+        "--oem-ipc",
+        "--fnkeys-probe",
+        "--resume-probe",
+    ];
+    let args: Vec<String> = std::env::args().collect();
+    FLAGS.iter().any(|f| args.iter().any(|a| a == f))
+}
 
-    /// 在 16 MB 栈的线程里建初始状态。
+/// 在 16 MB 栈的线程里建初始状态。
 ///
 /// 初始状态要连着读 EC、WMI、powercfg、ICC、NVAPI，单帧很深；release 下
 /// rune 的 UI 线程栈不够时会直接 0xC0000005（表现为「启动即退、日志停在
@@ -529,13 +559,22 @@ fn apply_perf_profile_cli(mode: clevo_core::PowerMode) {
     let profile = clevo_core::profile_for(mode);
     let plan_ok = clevo_core::set_plan(profile.plan).is_ok();
     let current = clevo_core::read_cpu_limits().unwrap_or_default();
-    let wanted = clevo_core::CpuLimits::clamp(current.min_pct.min(profile.max_pct), profile.max_pct);
+    let wanted =
+        clevo_core::CpuLimits::clamp(current.min_pct.min(profile.max_pct), profile.max_pct);
     let limits_ok = clevo_core::set_cpu_limits(wanted).is_ok();
     let boost_ok = clevo_core::set_boost_mode(profile.boost).is_ok();
     println!("mode={} target={}", mode.label(), profile.describe());
     println!("plan -> {:?} ok={}", clevo_core::active_plan(), plan_ok);
-    println!("limits -> {:?} ok={}", clevo_core::read_cpu_limits(), limits_ok);
-    println!("boost -> {:?} ok={}", clevo_core::read_cpu_tuning(), boost_ok);
+    println!(
+        "limits -> {:?} ok={}",
+        clevo_core::read_cpu_limits(),
+        limits_ok
+    );
+    println!(
+        "boost -> {:?} ok={}",
+        clevo_core::read_cpu_tuning(),
+        boost_ok
+    );
 }
 
 /// `--brightness <0-100>`：排查内置屏亮度通道用，打印调前/调后读数。
@@ -544,7 +583,6 @@ fn brightness_arg() -> Option<u8> {
     let idx = args.iter().position(|a| a == "--brightness")?;
     args.get(idx + 1)?.parse::<u8>().ok().map(|v| v.min(100))
 }
-
 
 /// 临时诊断：把未处理异常的模块与偏移写进启动日志。
 #[cfg(windows)]
@@ -591,7 +629,8 @@ fn install_crash_filter() {
             let mut name_buf = [0u16; 512];
             let name = if ok == 0 || module == 0 {
                 String::from("?")
-            } else if GetModuleFileNameW(module, name_buf.as_mut_ptr(), name_buf.len() as u32) == 0 {
+            } else if GetModuleFileNameW(module, name_buf.as_mut_ptr(), name_buf.len() as u32) == 0
+            {
                 String::from("?")
             } else {
                 let len = name_buf.iter().position(|&c| c == 0).unwrap_or(0);
@@ -609,7 +648,10 @@ fn install_crash_filter() {
 
     #[link(name = "kernel32")]
     unsafe extern "system" {
-        fn AddVectoredExceptionHandler(first: u32, handler: Option<Filter>) -> *mut core::ffi::c_void;
+        fn AddVectoredExceptionHandler(
+            first: u32,
+            handler: Option<Filter>,
+        ) -> *mut core::ffi::c_void;
     }
 
     unsafe extern "system" fn vectored(info: *const ExceptionPointers) -> i32 {
@@ -623,7 +665,8 @@ fn install_crash_filter() {
                     if code == 0xC000_0005 {
                         let address = (*record).address as usize;
                         let mut module: isize = 0;
-                        let _ = GetModuleHandleExW(FROM_ADDRESS, address as *const u16, &mut module);
+                        let _ =
+                            GetModuleHandleExW(FROM_ADDRESS, address as *const u16, &mut module);
                         let mut name_buf = [0u16; 512];
                         let name = if module == 0 {
                             String::from("?")
@@ -662,8 +705,8 @@ fn install_crash_filter() {
 #[cfg(windows)]
 fn in_killer_job() -> bool {
     use windows_sys::Win32::System::JobObjects::{
-        IsProcessInJob, JobObjectExtendedLimitInformation, QueryInformationJobObject,
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        IsProcessInJob, JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
+        QueryInformationJobObject,
     };
 
     /// `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`
@@ -704,7 +747,7 @@ fn in_killer_job() -> bool {
 fn parent_process() -> Option<(u32, String)> {
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{
-        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
         TH32CS_SNAPPROCESS,
     };
 
@@ -730,7 +773,10 @@ fn parent_process() -> Option<(u32, String)> {
     unsafe { CloseHandle(snapshot) };
 
     let me = std::process::id();
-    let parent_id = rows.iter().find(|(pid, ..)| *pid == me).map(|(_, ppid, _)| *ppid)?;
+    let parent_id = rows
+        .iter()
+        .find(|(pid, ..)| *pid == me)
+        .map(|(_, ppid, _)| *ppid)?;
     let name = rows
         .iter()
         .find(|(pid, ..)| *pid == parent_id)
@@ -883,7 +929,11 @@ fn main() {
             }
         }
         let after = st.hw.get_turbo_fan();
-        println!("ec read back: turbo={} fan={:?}", after, st.hw.get_fan_mode());
+        println!(
+            "ec read back: turbo={} fan={:?}",
+            after,
+            st.hw.get_fan_mode()
+        );
         return;
     }
 
@@ -894,11 +944,7 @@ fn main() {
         let mut st = AppState::new(true);
         println!(
             "about to reconcile: mode={:?} fan={:?} turbo={} kb={} limit_enabled={}",
-            st.power_mode,
-            st.fan_mode,
-            st.turbo_fan,
-            st.kb_on,
-            st.battery_limit.enabled
+            st.power_mode, st.fan_mode, st.turbo_fan, st.kb_on, st.battery_limit.enabled
         );
         // `--resume-probe drift`：先把硬件故意改成「睡眠后被固件重置的样子」，
         // 再跑对账。真睡一觉没法自动化，这一步是同一件事的可复现替身。
@@ -952,7 +998,11 @@ fn main() {
         };
         if let Some(on) = want {
             st.set_kb_power(on);
-            println!("after set_kb_power({on}): kb_on={} switch_on={}", st.kb_on, st.kb_switch_on());
+            println!(
+                "after set_kb_power({on}): kb_on={} switch_on={}",
+                st.kb_on,
+                st.kb_switch_on()
+            );
             let after = st.hw.get_keyboard_state();
             println!("ec read back: powered={}", after.is_powered);
         }
@@ -972,7 +1022,10 @@ fn main() {
             .skip_while(|a| a != "--oem-ipc")
             .nth(1)
             .unwrap_or_else(|| "clevo-helper^0^1".to_string());
-        println!("write \"{message}\" -> {}", clevo_core::oem_ipc::report(&message));
+        println!(
+            "write \"{message}\" -> {}",
+            clevo_core::oem_ipc::report(&message)
+        );
         return;
     }
 
@@ -1265,7 +1318,7 @@ fn main() {
             // 若每拍新建一个 Arc，闭包置位的结果会随上一拍的 Arc 一起被丢掉
             // （现象：请求日志打了，后台线程却永远不启动）。
             let gpu_due = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let storage_due = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let storage_due = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
             let perf_due: std::sync::Arc<std::sync::Mutex<Option<clevo_core::PowerMode>>> =
                 std::sync::Arc::new(std::sync::Mutex::new(None));
             let battery_due = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -1647,12 +1700,11 @@ fn main() {
 
                         let hot = telemetry.cpu_temp_c >= 94
                             || (telemetry.is_gpu_active && telemetry.gpu_temp_c >= 86);
-                        let cooled =
-                            guard_should_release(
-                                telemetry.cpu_temp_c,
-                                telemetry.gpu_temp_c,
-                                telemetry.is_gpu_active,
-                            );
+                        let cooled = guard_should_release(
+                            telemetry.cpu_temp_c,
+                            telemetry.gpu_temp_c,
+                            telemetry.is_gpu_active,
+                        );
 
                         if hot {
                             hot_ms = hot_ms.saturating_add(dt_ms);
@@ -1976,7 +2028,10 @@ mod tests {
         rt.pointer_down(mx, my);
         rt.pointer_up(mx, my);
         rt.frame(1.0 / 60.0);
-        assert_eq!(rt.state.gpu_mux.current, Some(clevo_core::GpuMuxMode::MsHybrid));
+        assert_eq!(
+            rt.state.gpu_mux.current,
+            Some(clevo_core::GpuMuxMode::MsHybrid)
+        );
     }
 
     #[test]
@@ -2012,10 +2067,16 @@ mod tests {
         assert!(state.kb.is_powered, "backlight should be on first");
 
         state.set_kb_brightness(0);
-        assert!(!state.kb.is_powered, "brightness 0 must also drop the power bit");
+        assert!(
+            !state.kb.is_powered,
+            "brightness 0 must also drop the power bit"
+        );
 
         state.set_kb_brightness(2);
-        assert!(state.kb.is_powered, "raising brightness from 0 must light it again");
+        assert!(
+            state.kb.is_powered,
+            "raising brightness from 0 must light it again"
+        );
         assert_eq!(state.kb.brightness, 2);
     }
 
@@ -2027,7 +2088,10 @@ mod tests {
         assert!(state.anti_dust_active);
 
         state.set_fan_mode(clevo_core::FanMode::Silent);
-        assert!(!state.anti_dust_active, "dust must stop when a profile takes over");
+        assert!(
+            !state.anti_dust_active,
+            "dust must stop when a profile takes over"
+        );
         let msg = state.status_message.clone().unwrap_or_default();
         assert!(msg.contains("风扇除尘已停止"), "unexpected toast: {msg}");
         assert_eq!(state.fan_mode, clevo_core::FanMode::Silent);
@@ -2121,7 +2185,10 @@ mod tests {
     #[test]
     fn autostart_is_reconciled_only_when_the_task_vanished() {
         use crate::state::should_reconcile_auto_start;
-        assert!(should_reconcile_auto_start(true, false), "任务被删了要补回来");
+        assert!(
+            should_reconcile_auto_start(true, false),
+            "任务被删了要补回来"
+        );
         assert!(!should_reconcile_auto_start(true, true));
         assert!(
             !should_reconcile_auto_start(false, false),
@@ -2179,7 +2246,10 @@ mod tests {
         assert!(s.kb_on && s.hw.get_keyboard_state().is_powered);
 
         let note = s.active_status_message().unwrap_or_default().to_string();
-        assert!(note.contains("已从睡眠唤醒"), "要如实告诉用户改了什么：{note}");
+        assert!(
+            note.contains("已从睡眠唤醒"),
+            "要如实告诉用户改了什么：{note}"
+        );
         assert!(note.contains("性能"), "报告里要点名恢复了哪个模式：{note}");
 
         // 再验一遍「只有策略、没有强冷」的那条路：策略被 EC 重置成自动。
@@ -2215,7 +2285,12 @@ mod tests {
         ] {
             assert!(is_killer_host(host), "{host} 应当触发自脱离");
         }
-        for host in ["explorer.exe", "svchost.exe", "taskeng.exe", "clevo-app.exe"] {
+        for host in [
+            "explorer.exe",
+            "svchost.exe",
+            "taskeng.exe",
+            "clevo-app.exe",
+        ] {
             assert!(!is_killer_host(host), "{host} 不应该触发自脱离");
         }
     }
@@ -2229,7 +2304,12 @@ mod tests {
 
         s.set_monitor_timeout_minutes(5);
         assert_eq!(s.monitor_timeout_min, 5);
-        assert!(s.status_message.as_deref().unwrap_or_default().contains("模拟"));
+        assert!(
+            s.status_message
+                .as_deref()
+                .unwrap_or_default()
+                .contains("模拟")
+        );
 
         s.set_blue_light(2);
         assert_eq!(s.blue_light_level, 2);
@@ -2289,7 +2369,10 @@ mod tests {
         // 笔记本空闲常在 84–88 °C：这个区间必须能退出熔断，否则风扇永远满转。
         assert!(guard_should_release(84, 74, true));
         assert!(guard_should_release(88, 80, true));
-        assert!(guard_should_release(70, 90, false), "独显未激活时 GPU 温度不参与判定");
+        assert!(
+            guard_should_release(70, 90, false),
+            "独显未激活时 GPU 温度不参与判定"
+        );
         // 仍在高温区就不能撤。
         assert!(!guard_should_release(89, 70, true));
         assert!(!guard_should_release(70, 81, true));
@@ -2304,13 +2387,19 @@ mod tests {
 
         state.toggle_turbo();
         assert!(!state.turbo_fan);
-        assert!(!state.emergency_active, "the guard override must be released too");
+        assert!(
+            !state.emergency_active,
+            "the guard override must be released too"
+        );
         assert!(
             !state.emergency_cooling_enabled,
             "the guard itself is switched off so it cannot re-arm immediately"
         );
         let msg = state.status_message.clone().unwrap_or_default();
-        assert!(msg.contains("高温熔断同时被关闭"), "unexpected toast: {msg}");
+        assert!(
+            msg.contains("高温熔断同时被关闭"),
+            "unexpected toast: {msg}"
+        );
     }
 
     /// 灯效速率到达两端时给解释，而不是按了没反应。
@@ -2340,7 +2429,10 @@ mod tests {
         state.set_kb_power(true);
         state.set_kb_brightness(1);
         state.step_kb_brightness(-1);
-        assert!(!state.kb.is_powered, "step down from 1 must switch the light off");
+        assert!(
+            !state.kb.is_powered,
+            "step down from 1 must switch the light off"
+        );
         let msg = state.status_message.clone().unwrap_or_default();
         assert!(msg.contains("背光已关闭"), "unexpected toast: {msg}");
 
@@ -2392,7 +2484,10 @@ mod tests {
         let mut s = AppState::new(false);
         s.anti_dust_active = true;
         s.cleanup_on_close();
-        assert!(s.anti_dust_active, "hiding the panel must not stop the dust cycle");
+        assert!(
+            s.anti_dust_active,
+            "hiding the panel must not stop the dust cycle"
+        );
 
         s.quitting = true;
         s.cleanup_on_close();
@@ -2410,7 +2505,10 @@ mod tests {
         assert!(s.perf_profile_link);
 
         let json = serde_json::to_string(&hotkey::AppConfig::default()).expect("config serialises");
-        assert!(json.contains("\"perf_profile_link\":true"), "默认值要落进配置：{json}");
+        assert!(
+            json.contains("\"perf_profile_link\":true"),
+            "默认值要落进配置：{json}"
+        );
         let parsed: hotkey::AppConfig = serde_json::from_str(&json).expect("config parses");
         assert!(parsed.perf_profile_link);
         let off = json.replace("\"perf_profile_link\":true", "\"perf_profile_link\":false");
@@ -2450,11 +2548,15 @@ mod tests {
         );
         assert_eq!(s.power_plan, Some(clevo_core::PowerPlan::PowerSaver));
         assert_eq!(s.cpu_limits.map(|l| l.max_pct), Some(65));
-        assert_eq!(s.cpu_tuning.map(|t| t.boost), Some(clevo_core::BoostMode::Efficient));
-        assert!(s
-            .active_status_message()
-            .unwrap_or_default()
-            .contains("上限 65%"));
+        assert_eq!(
+            s.cpu_tuning.map(|t| t.boost),
+            Some(clevo_core::BoostMode::Efficient)
+        );
+        assert!(
+            s.active_status_message()
+                .unwrap_or_default()
+                .contains("上限 65%")
+        );
     }
 
     #[test]
@@ -2487,7 +2589,10 @@ mod tests {
         assert_eq!(s.fan_offset, 30);
 
         s.apply_preset(Preset::Quiet);
-        assert_eq!(s.fan_offset, 0, "档位要把转速加成归零，否则「静音」名不副实");
+        assert_eq!(
+            s.fan_offset, 0,
+            "档位要把转速加成归零，否则「静音」名不副实"
+        );
     }
 
     #[test]
@@ -2550,13 +2655,13 @@ mod tests {
             total_bytes: 200 * 1024 * 1024 * 1024,
             free_bytes: 50 * 1024 * 1024 * 1024,
         }];
-        assert!(s.apply_storage(disks.clone(), volumes.clone()), "首次写入要重建视图");
+        assert!(
+            s.apply_storage(disks.clone(), volumes.clone()),
+            "首次写入要重建视图"
+        );
         assert_eq!(s.disks.len(), 1);
         assert_eq!(s.volumes[0].letter, "C:");
-        assert!(
-            !s.apply_storage(disks, volumes),
-            "内容没变不该重建视图树"
-        );
+        assert!(!s.apply_storage(disks, volumes), "内容没变不该重建视图树");
     }
 
     #[test]
@@ -2586,13 +2691,20 @@ mod tests {
         state.toggle_fan_curve();
         assert!(state.fan_curve_enabled);
         // 第一次下发：90℃ → 100%。
-        assert!(state.poll_fan_curve_at(90), "curve must write when it differs");
+        assert!(
+            state.poll_fan_curve_at(90),
+            "curve must write when it differs"
+        );
         assert_eq!(state.fan_offset, 100);
         // 同一温度再来一次：死区内，不写。
         assert!(!state.poll_fan_curve_at(90));
         // 掉到 40℃ 附近：曲线要求低占空比，必须降下来。
         assert!(state.poll_fan_curve_at(40));
-        assert!(state.fan_offset < 40, "offset {} should drop at 40C", state.fan_offset);
+        assert!(
+            state.fan_offset < 40,
+            "offset {} should drop at 40C",
+            state.fan_offset
+        );
     }
 
     /// 强冷 / 除尘 / 熔断占用风扇时，曲线让路且不偷偷改偏移。
@@ -2610,7 +2722,10 @@ mod tests {
         assert!(!state.fan_curve_enabled, "manual trimming ends the curve");
         assert_eq!(state.fan_offset, during + 10);
         let msg = state.status_message.clone().unwrap_or_default();
-        assert!(msg.contains("手动调整") || msg.contains("已关闭"), "unexpected toast: {msg}");
+        assert!(
+            msg.contains("手动调整") || msg.contains("已关闭"),
+            "unexpected toast: {msg}"
+        );
     }
 
     /// 拖点被夹在相邻点之间，松手后曲线仍然升序。
@@ -2630,5 +2745,4 @@ mod tests {
         assert_eq!(state.fan_curve.len(), n);
         assert_eq!(state.fan_curve[1].1, 90);
     }
-
 }

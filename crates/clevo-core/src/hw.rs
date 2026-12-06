@@ -70,8 +70,13 @@ pub fn create_hw_service() -> Arc<dyn HwService> {
 }
 
 pub fn create_hw_service_with_diag() -> (Arc<dyn HwService>, crate::diag::HardwareDiagnostics) {
-    let (system_manufacturer, system_product, baseboard_product, acpi_clv0001_present, acpi_bridge_bound) =
-        crate::diag::collect_system_board_info();
+    let (
+        system_manufacturer,
+        system_product,
+        baseboard_product,
+        acpi_clv0001_present,
+        acpi_bridge_bound,
+    ) = crate::diag::collect_system_board_info();
     let dchu_dll_loaded = DchuNative::global().detected_dll_path().is_some();
 
     let dchu_probe_ok = DchuNative::global().probe();
@@ -232,7 +237,10 @@ impl ClevoHwService {
             ((payload >> 16) & 0xFF) as u8,
             sub_command,
         ];
-        if !self.native.try_send_command(constants::CMD_SYS_CONTROL, &buf) {
+        if !self
+            .native
+            .try_send_command(constants::CMD_SYS_CONTROL, &buf)
+        {
             let detail = self
                 .native
                 .last_error_detail()
@@ -308,14 +316,18 @@ impl HwService for ClevoHwService {
     }
 
     fn get_power_mode(&self) -> PowerMode {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).power_mode
+        self.state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .power_mode
     }
 
     fn set_power_mode(&self, mode: PowerMode) -> Result<(), HwError> {
         let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        let _ = self
-            .native
-            .try_write_settings(Self::fan_mode_profile_key(s.power_mode), &[s.fan_mode as u8]);
+        let _ = self.native.try_write_settings(
+            Self::fan_mode_profile_key(s.power_mode),
+            &[s.fan_mode as u8],
+        );
         let _ = self
             .native
             .try_write_settings(Self::fan_offset_profile_key(s.power_mode), &[s.fan_offset]);
@@ -353,14 +365,18 @@ impl HwService for ClevoHwService {
             let clamped = saved_off[0].min(100);
             s.fan_offset = clamped;
             let _ = self.write_setting(app_settings::FAN_OFFSET, clamped);
-            let _ = self.send_sub_command(constants::SUB_FAN_OFFSET, Self::scale_fan_offset(clamped));
+            let _ =
+                self.send_sub_command(constants::SUB_FAN_OFFSET, Self::scale_fan_offset(clamped));
         }
 
         Ok(())
     }
 
     fn get_fan_mode(&self) -> FanMode {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).fan_mode
+        self.state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .fan_mode
     }
 
     fn set_fan_mode(&self, mode: FanMode) -> Result<(), HwError> {
@@ -382,7 +398,10 @@ impl HwService for ClevoHwService {
     }
 
     fn get_fan_offset(&self) -> u8 {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).fan_offset
+        self.state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .fan_offset
     }
 
     fn set_fan_offset(&self, offset_percent: u8) -> Result<(), HwError> {
@@ -398,7 +417,10 @@ impl HwService for ClevoHwService {
     }
 
     fn get_turbo_fan(&self) -> bool {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).turbo_fan
+        self.state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .turbo_fan
     }
 
     fn set_turbo_fan(&self, enabled: bool) -> Result<(), HwError> {
@@ -409,7 +431,8 @@ impl HwService for ClevoHwService {
             if s.fan_mode != FanMode::Auto {
                 s.fan_mode = FanMode::Auto;
                 let _ = self.write_setting(app_settings::FAN_MODE, FanMode::Auto as u8);
-                let _ = self.send_sub_command(constants::SUB_FAN_MODE, u32::from(FanMode::Auto as u8));
+                let _ =
+                    self.send_sub_command(constants::SUB_FAN_MODE, u32::from(FanMode::Auto as u8));
             }
             let _ = self.write_setting(app_settings::NOISELESS_FAN_STATUS, 0);
             self.send_turbo_mask(true)?;
@@ -617,10 +640,7 @@ impl HwService for ClevoHwService {
     }
 
     fn notify_ac_state(&self, on_ac: bool) -> Result<(), HwError> {
-        self.send_sub_command(
-            constants::SUB_ACDC_NOTIFY,
-            if on_ac { 2 } else { 3 },
-        )
+        self.send_sub_command(constants::SUB_ACDC_NOTIFY, if on_ac { 2 } else { 3 })
     }
 
     fn ec_fan_table_available(&self) -> bool {
@@ -773,7 +793,10 @@ impl HwService for MockHwService {
     }
 
     fn get_power_mode(&self) -> PowerMode {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).power_mode
+        self.state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .power_mode
     }
 
     fn set_power_mode(&self, mode: PowerMode) -> Result<(), HwError> {
@@ -786,7 +809,10 @@ impl HwService for MockHwService {
     }
 
     fn get_fan_mode(&self) -> FanMode {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).fan_mode
+        self.state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .fan_mode
     }
 
     fn set_fan_mode(&self, mode: FanMode) -> Result<(), HwError> {
@@ -799,16 +825,25 @@ impl HwService for MockHwService {
     }
 
     fn get_fan_offset(&self) -> u8 {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).fan_offset
+        self.state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .fan_offset
     }
 
     fn set_fan_offset(&self, offset_percent: u8) -> Result<(), HwError> {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).fan_offset = offset_percent.min(100);
+        self.state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .fan_offset = offset_percent.min(100);
         Ok(())
     }
 
     fn get_turbo_fan(&self) -> bool {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).turbo_fan
+        self.state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .turbo_fan
     }
 
     fn set_turbo_fan(&self, enabled: bool) -> Result<(), HwError> {
@@ -821,7 +856,11 @@ impl HwService for MockHwService {
     }
 
     fn get_keyboard_state(&self) -> KeyboardLightingState {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).kb.clone()
+        self.state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .kb
+            .clone()
     }
 
     fn set_keyboard_color(&self, color: RgbColor, zone: KeyboardZone) {
@@ -981,8 +1020,8 @@ impl HwService for MockHwService {
 mod win_touchpad {
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-        INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput, VK_CONTROL,
-        VK_F24, VK_LWIN,
+        INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput, VK_CONTROL, VK_F24,
+        VK_LWIN,
     };
 
     fn wide(s: &str) -> Vec<u16> {
@@ -1005,11 +1044,7 @@ mod win_touchpad {
                 &raw mut size,
             )
         };
-        if rc == 0 {
-            data != 0
-        } else {
-            true
-        }
+        if rc == 0 { data != 0 } else { true }
     }
 
     pub fn toggle_via_shortcut() {

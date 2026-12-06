@@ -16,7 +16,9 @@ use crate::theme::{
     FONT_MONO_VAL,
 };
 use crate::widgets::{fan_curve_canvas, keyboard_preview, temp_trend_chart};
-use clevo_core::{FanMode, GpuMuxMode, KeyboardZone, PowerMode, PowerPlan, RgbColor, RgbEffectMode};
+use clevo_core::{
+    FanMode, GpuMuxMode, KeyboardZone, PowerMode, PowerPlan, RgbColor, RgbEffectMode,
+};
 use rune::tok::motion;
 use rune::{
     Color, ColorScheme, Curve, Cx, Easing, El, ScrollSpec, Spring, Transition, Tx, col, el, row,
@@ -116,19 +118,30 @@ const ZONES: [KeyboardZone; 6] = [
 ];
 const PLAN_KEYS: [&str; 3] = ["plan-saver", "plan-balanced", "plan-high"];
 /// 睿频档位（`BoostMode::UI` 的 5 档）与能效偏好（`EPP_CHOICES` 的 5 档）。
-const BOOST_KEYS: [&str; 5] = ["boost-off", "boost-on", "boost-high", "boost-eff", "boost-eff-high"];
+const BOOST_KEYS: [&str; 5] = [
+    "boost-off",
+    "boost-on",
+    "boost-high",
+    "boost-eff",
+    "boost-eff-high",
+];
 const EPP_KEYS: [&str; 5] = ["epp-0", "epp-25", "epp-50", "epp-75", "epp-100"];
 const TEMP_KEYS: [&str; 5] = ["temp-3k", "temp-4k", "temp-5k", "temp-65k", "temp-8k"];
 const TEMPS: [u32; 5] = [3000, 4000, 5000, 6500, 8000];
 const TIMEOUT_KEYS: [&str; 5] = ["off-0", "off-5", "off-10", "off-30", "off-60"];
 /// 色彩配置文件按顺序取固定 key（rune 的 key 必须是 'static，不能由文件名拼出来）。
-const ICC_KEYS: [&str; 8] = ["icc-0", "icc-1", "icc-2", "icc-3", "icc-4", "icc-5", "icc-6", "icc-7"];
+const ICC_KEYS: [&str; 8] = [
+    "icc-0", "icc-1", "icc-2", "icc-3", "icc-4", "icc-5", "icc-6", "icc-7",
+];
 const TIMEOUTS: [u32; 5] = [0, 5, 10, 30, 60];
-const BATTERY_KEYS: [&str; 4] = ["bat-limit-off", "bat-limit-80", "bat-limit-90", "bat-limit-100"];
+const BATTERY_KEYS: [&str; 4] = [
+    "bat-limit-off",
+    "bat-limit-80",
+    "bat-limit-90",
+    "bat-limit-100",
+];
 const MUX_KEYS: [&str; 4] = ["mux-igpu", "mux-dgpu", "mux-hybrid", "mux-dynamic"];
 const BLUE_KEYS: [&str; 4] = ["blue-0", "blue-1", "blue-2", "blue-3"];
-
-
 
 pub fn root_view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let mica = cx.window_backdrop().is_active();
@@ -196,7 +209,11 @@ fn title_bar(s: &AppState, t: AppTheme) -> El {
         .child(text("Clevo Helper").font(FONT_BODY_STRONG).color(t.text))
         .child(badge(
             if s.is_live_hardware { "EC" } else { "模拟" },
-            if s.is_live_hardware { t.success } else { t.warning },
+            if s.is_live_hardware {
+                t.success
+            } else {
+                t.warning
+            },
             t,
         ))
         .child(el().grow(1.0))
@@ -353,7 +370,10 @@ fn status_bar(s: &AppState, t: AppTheme) -> El {
             bar = bar.child(status_cell(fans, t));
         }
         bar = bar
-            .child(status_cell(format!("{:.0}%", s.cpu_load.clamp(0.0, 100.0)), t))
+            .child(status_cell(
+                format!("{:.0}%", s.cpu_load.clamp(0.0, 100.0)),
+                t,
+            ))
             .child(el().grow(1.0));
     }
     if s.anti_dust_active {
@@ -404,17 +424,25 @@ fn overview_view(s: &AppState, t: AppTheme) -> El {
         quick.push(switch_row(
             "强冷模式",
             "四风扇满转，优先压制温度",
-            switch("ov-turbo", "强冷模式", s.turbo_fan, t, |s: &mut AppState| {
-                s.toggle_turbo()
-            }),
+            switch(
+                "ov-turbo",
+                "强冷模式",
+                s.turbo_fan,
+                t,
+                |s: &mut AppState| s.toggle_turbo(),
+            ),
             t,
         ));
         quick.push(switch_row(
             "高温熔断",
             "CPU≥94°C 或 GPU≥86°C 连续 4 秒自动强冷",
-            switch("ov-guard", "高温熔断", s.emergency_cooling_enabled, t, |s: &mut AppState| {
-                s.toggle_emergency_cooling()
-            }),
+            switch(
+                "ov-guard",
+                "高温熔断",
+                s.emergency_cooling_enabled,
+                t,
+                |s: &mut AppState| s.toggle_emergency_cooling(),
+            ),
             t,
         ));
     }
@@ -422,9 +450,13 @@ fn overview_view(s: &AppState, t: AppTheme) -> El {
         quick.push(switch_row(
             "键盘背光",
             "关闭后灯光立即熄灭，可随时再打开",
-            switch("ov-kb", "键盘背光", s.kb.is_powered, t, |s: &mut AppState| {
-                s.set_kb_power(!s.kb.is_powered)
-            }),
+            switch(
+                "ov-kb",
+                "键盘背光",
+                s.kb.is_powered,
+                t,
+                |s: &mut AppState| s.set_kb_power(!s.kb.is_powered),
+            ),
             t,
         ));
     }
@@ -500,15 +532,19 @@ fn identity_card(s: &AppState, t: AppTheme) -> El {
                 .w_full()
                 .center_y()
                 .gap(6.0)
-                .child(
-                    text(model_name(s))
-                        .font(FONT_CARD_TITLE)
-                        .color(t.text),
-                )
+                .child(text(model_name(s)).font(FONT_CARD_TITLE).color(t.text))
                 .child(el().grow(1.0))
                 .child(badge(
-                    if s.is_live_hardware { "EC 在线" } else { "模拟模式" },
-                    if s.is_live_hardware { t.success } else { t.warning },
+                    if s.is_live_hardware {
+                        "EC 在线"
+                    } else {
+                        "模拟模式"
+                    },
+                    if s.is_live_hardware {
+                        t.success
+                    } else {
+                        t.warning
+                    },
                     t,
                 )),
         )
@@ -576,14 +612,7 @@ fn metrics_card(s: &AppState, t: AppTheme) -> El {
     card(t).padding(CARD_PAD).gap(9.0).children(inner)
 }
 
-fn metric_cell(
-    label: &str,
-    value: String,
-    unit: &str,
-    ratio: f32,
-    tint: Color,
-    t: AppTheme,
-) -> El {
+fn metric_cell(label: &str, value: String, unit: &str, ratio: f32, tint: Color, t: AppTheme) -> El {
     col()
         .grow(1.0)
         .min_w(0.0)
@@ -597,17 +626,13 @@ fn metric_cell(
                 .child(text(unit).font(FONT_CAPTION).color(t.text_muted)),
         )
         .child(
-            el().w_full()
-                .h(3.0)
-                .radius(1.5)
-                .fill(t.track)
-                .child(
-                    el().w_frac(ratio.clamp(0.0, 1.0))
-                        .h_full()
-                        .radius(1.5)
-                        .fill(tint)
-                        .motion(motion::CALM),
-                ),
+            el().w_full().h(3.0).radius(1.5).fill(t.track).child(
+                el().w_frac(ratio.clamp(0.0, 1.0))
+                    .h_full()
+                    .radius(1.5)
+                    .fill(tint)
+                    .motion(motion::CALM),
+            ),
         )
 }
 
@@ -631,19 +656,8 @@ fn preset_card(s: &AppState, t: AppTheme) -> El {
     card(t)
         .padding(CARD_PAD)
         .gap(6.0)
-        .child(
-            row()
-                .w_full()
-                .gap(6.0)
-                .flex_wrap()
-                .children(chips),
-        )
-        .child(
-            text(hint)
-                .font(FONT_CAPTION)
-                .color(t.text_muted)
-                .wrap(),
-        )
+        .child(row().w_full().gap(6.0).flex_wrap().children(chips))
+        .child(text(hint).font(FONT_CAPTION).color(t.text_muted).wrap())
 }
 
 fn power_mode_row(s: &AppState, t: AppTheme) -> El {
@@ -690,7 +704,11 @@ fn overview_mux_card(s: &AppState, t: AppTheme) -> El {
     }
     let status = match (s.gpu_mux_pending, s.gpu_mux.current) {
         (Some(pending), Some(current)) => {
-            format!("已提交「{}」，重启后生效（当前「{}」）", pending.label(), current.label())
+            format!(
+                "已提交「{}」，重启后生效（当前「{}」）",
+                pending.label(),
+                current.label()
+            )
         }
         (Some(pending), None) => format!("已提交「{}」，重启后生效", pending.label()),
         (None, Some(current)) => format!("当前「{}」，切换后需重启生效", current.label()),
@@ -736,17 +754,20 @@ fn mode_card(s: &AppState, mode: PowerMode, t: AppTheme) -> El {
         .press_scale(0.98)
         .motion(Spring::from_motion(0.26, 0.14))
         .on_press(move |s: &mut AppState| s.set_power_mode(mode))
-        .child(mode_icon(mode, if active { t.accent } else { t.text_muted }))
+        .child(mode_icon(
+            mode,
+            if active { t.accent } else { t.text_muted },
+        ))
         .child(
             col()
                 .grow(1.0)
                 .min_w(0.0)
                 .gap(1.0)
-                .child(
-                    text(mode.label())
-                        .font(FONT_BODY_STRONG)
-                        .color(if active { t.accent_text } else { t.text }),
-                )
+                .child(text(mode.label()).font(FONT_BODY_STRONG).color(if active {
+                    t.accent_text
+                } else {
+                    t.text
+                }))
                 .child(text(mode_hint(mode)).font(FONT_CAPTION).color(t.text_muted)),
         )
 }
@@ -762,10 +783,7 @@ fn mode_icon(mode: PowerMode, color: Color) -> El {
 
 fn performance_view(s: &AppState, t: AppTheme) -> El {
     let fan_ctl = s.capabilities.supports_fan_control;
-    let mut body = vec![
-        section_row("性能模式", t),
-        power_mode_row(s, t),
-    ];
+    let mut body = vec![section_row("性能模式", t), power_mode_row(s, t)];
     if fan_ctl {
         body.push(section_row("风扇策略", t));
         body.push(fan_mode_card(s, t));
@@ -774,9 +792,13 @@ fn performance_view(s: &AppState, t: AppTheme) -> El {
                 switch_row(
                     "强冷模式",
                     "四风扇满转，退出前请手动关闭",
-                    switch("perf-turbo", "强冷模式", s.turbo_fan, t, |s: &mut AppState| {
-                        s.toggle_turbo()
-                    }),
+                    switch(
+                        "perf-turbo",
+                        "强冷模式",
+                        s.turbo_fan,
+                        t,
+                        |s: &mut AppState| s.toggle_turbo(),
+                    ),
                     t,
                 ),
                 switch_row(
@@ -822,9 +844,13 @@ fn cpu_limit_card(s: &AppState, t: AppTheme) -> El {
             t,
         );
     };
-    let reset = chip("cpu-limit-reset", "恢复不限制", false, t, |s: &mut AppState| {
-        s.reset_cpu_limits()
-    });
+    let reset = chip(
+        "cpu-limit-reset",
+        "恢复不限制",
+        false,
+        t,
+        |s: &mut AppState| s.reset_cpu_limits(),
+    );
     card(t)
         .padding(CARD_PAD)
         .gap(8.0)
@@ -902,9 +928,13 @@ fn perf_link_card(s: &AppState, t: AppTheme) -> El {
         vec![switch_row(
             "性能模式联动电源策略",
             "原厂的四档模式背后各是一套 Windows 策略。开启后切模式会一起下发：安静 节能方案·上限 65%·高效率睿频；省电 节能方案·上限 50%·关睿频；娱乐 平衡方案·不限·开启睿频；性能 高性能方案·不限·高性能睿频。",
-            switch("perf-link", "性能模式联动电源策略", s.perf_profile_link, t, |s: &mut AppState| {
-                s.toggle_perf_profile_link()
-            }),
+            switch(
+                "perf-link",
+                "性能模式联动电源策略",
+                s.perf_profile_link,
+                t,
+                |s: &mut AppState| s.toggle_perf_profile_link(),
+            ),
             t,
         )],
         t,
@@ -948,7 +978,13 @@ fn power_wall_card(s: &AppState, t: AppTheme) -> El {
                 .w_full()
                 .gap(8.0)
                 .center_y()
-                .child(text("固件功耗墙").font(FONT_CARD_TITLE).color(t.text).grow(1.0).min_w(0.0))
+                .child(
+                    text("固件功耗墙")
+                        .font(FONT_CARD_TITLE)
+                        .color(t.text)
+                        .grow(1.0)
+                        .min_w(0.0),
+                )
                 .child(badge(limits.label(), t.accent, t)),
         )
         .child(text(detail).font(FONT_CAPTION).color(t.text_muted).wrap())
@@ -1062,13 +1098,7 @@ fn fan_mode_card(s: &AppState, t: AppTheme) -> El {
     card(t)
         .padding(CARD_PAD)
         .gap(8.0)
-        .child(
-            row()
-                .w_full()
-                .gap(6.0)
-                .flex_wrap()
-                .children(chips),
-        )
+        .child(row().w_full().gap(6.0).flex_wrap().children(chips))
         .child(
             text(if s.turbo_fan {
                 "当前强冷中，风扇策略暂被忽略"
@@ -1148,15 +1178,13 @@ fn fan_curve_card(s: &AppState, t: AppTheme) -> El {
             ),
             t,
         ))
-        .child(
-            row().w_full().gap(6.0).child(chip(
-                "curve-reset",
-                "恢复默认曲线",
-                false,
-                t,
-                |s: &mut AppState| s.reset_fan_curve(),
-            )),
-        )
+        .child(row().w_full().gap(6.0).child(chip(
+            "curve-reset",
+            "恢复默认曲线",
+            false,
+            t,
+            |s: &mut AppState| s.reset_fan_curve(),
+        )))
 }
 
 fn cooling_view(s: &AppState, t: AppTheme) -> El {
@@ -1219,11 +1247,7 @@ fn cooling_view(s: &AppState, t: AppTheme) -> El {
                                 .grow(1.0)
                                 .min_w(0.0)
                                 .gap(1.0)
-                                .child(
-                                    text("转速加成")
-                                        .font(FONT_BODY_STRONG)
-                                        .color(t.text),
-                                )
+                                .child(text("转速加成").font(FONT_BODY_STRONG).color(t.text))
                                 .child(
                                     text("在 EC 曲线基础上整体上移")
                                         .font(FONT_CAPTION)
@@ -1239,31 +1263,26 @@ fn cooling_view(s: &AppState, t: AppTheme) -> El {
                             |s: &mut AppState| s.step_fan_offset(10),
                         )),
                 )
-                .child(
-                    row()
-                        .w_full()
-                        .gap(6.0)
-                        .child(chip(
-                            "offset-reset",
-                            "恢复出厂",
-                            s.fan_offset == 0,
-                            t,
-                            |s: &mut AppState| s.step_fan_offset(-(s.fan_offset as i16)),
-                        )),
-                ),
+                .child(row().w_full().gap(6.0).child(chip(
+                    "offset-reset",
+                    "恢复出厂",
+                    s.fan_offset == 0,
+                    t,
+                    |s: &mut AppState| s.step_fan_offset(-(s.fan_offset as i16)),
+                ))),
         );
         body.push(section_row("自定义风扇曲线", t));
         body.push(fan_curve_card(s, t));
-    if !s.ec_fan_table {
-        // 原厂把自定义风扇表写进 EC，再读回来逐点校验。这台机器的 EC 对
-        // `4/40` 只回全 0 —— 写进去的表读不回来，就没法保证「写完能还原」，
-        // 所以面板不提供固件风扇表，用软件曲线在同一批点上等效实现。
-        body.push(note_card(
+        if !s.ec_fan_table {
+            // 原厂把自定义风扇表写进 EC，再读回来逐点校验。这台机器的 EC 对
+            // `4/40` 只回全 0 —— 写进去的表读不回来，就没法保证「写完能还原」，
+            // 所以面板不提供固件风扇表，用软件曲线在同一批点上等效实现。
+            body.push(note_card(
             "固件风扇表",
             "本机 EC 不返回风扇表（读回全 0），写入无法校验，因此不写固件表；上面的「风扇曲线」用同一批温度点做软件查表，效果等价且可随时关掉。",
             t,
         ));
-    }
+        }
     }
 
     body.push(section_row("一键动作", t));
@@ -1285,9 +1304,13 @@ fn cooling_view(s: &AppState, t: AppTheme) -> El {
             switch_row(
                 "强冷模式",
                 "四风扇满转，随时可关闭",
-                switch("cool-turbo", "强冷模式", s.turbo_fan, t, |s: &mut AppState| {
-                    s.toggle_turbo()
-                }),
+                switch(
+                    "cool-turbo",
+                    "强冷模式",
+                    s.turbo_fan,
+                    t,
+                    |s: &mut AppState| s.toggle_turbo(),
+                ),
                 t,
             ),
             switch_row(
@@ -1317,10 +1340,17 @@ fn dust_row(s: &AppState, t: AppTheme) -> El {
         row()
             .gap(6.0)
             .center_y()
-            .child(badge(format!("运行中 {}s", s.anti_dust_remaining()), t.accent, t))
-            .child(danger_button("antidust-btn", "停止", t, |s: &mut AppState| {
-                s.stop_anti_dust()
-            }))
+            .child(badge(
+                format!("运行中 {}s", s.anti_dust_remaining()),
+                t.accent,
+                t,
+            ))
+            .child(danger_button(
+                "antidust-btn",
+                "停止",
+                t,
+                |s: &mut AppState| s.stop_anti_dust(),
+            ))
     } else {
         secondary_button("antidust-btn", "开始除尘", t, |s: &mut AppState| {
             s.toggle_anti_dust()
@@ -1341,7 +1371,11 @@ fn dust_row(s: &AppState, t: AppTheme) -> El {
 fn lighting_view(s: &AppState, t: AppTheme) -> El {
     let backlight = s.capabilities.has_keyboard_backlight;
     let rgb = backlight && s.capabilities.supports_rgb_keyboard;
-    let keycap = if s.kb_switch_on() { s.kb.left_color } else { RgbColor::new(20, 20, 24) };
+    let keycap = if s.kb_switch_on() {
+        s.kb.left_color
+    } else {
+        RgbColor::new(20, 20, 24)
+    };
 
     if !backlight {
         return col().w_full().gap(8.0).child(note_card(
@@ -1351,58 +1385,56 @@ fn lighting_view(s: &AppState, t: AppTheme) -> El {
         ));
     }
 
-    let mut body: Vec<El> = vec![card(t)
-        .padding(CARD_PAD)
-        .gap(10.0)
-        .child(
-            row()
-                .w_full()
-                .center_y()
-                .child(
-                    col()
-                        .grow(1.0)
-                        .min_w(0.0)
-                        .gap(1.0)
-                        .child(
-                            text("键盘背光")
-                                .font(FONT_BODY_STRONG)
-                                .color(t.text),
-                        )
-                        .child(
-                            text("关闭后灯光立即熄灭，随时可再打开")
-                                .font(FONT_CAPTION)
-                                .color(t.text_muted),
-                        ),
-                )
-                .child(switch("kb-power", "键盘背光", s.kb_switch_on(), t, |s: &mut AppState| {
-                    s.toggle_kb_power()
-                })),
-        )
-        .child(keyboard_preview(
-            s.kb.is_powered,
-            s.kb.brightness,
-            keycap,
-            t,
-        ))
-        .child(
-            row()
-                .w_full()
-                .center_y()
-                .child(
-                    text("亮度")
-                        .font(FONT_BODY)
-                        .color(t.text),
-                )
-                .child(el().grow(1.0))
-                .child(stepper(
-                    "kb-bright-dec",
-                    "kb-bright-inc",
-                    format!("{}/4", s.kb.brightness),
-                    t,
-                    |s: &mut AppState| s.step_kb_brightness(-1),
-                    |s: &mut AppState| s.step_kb_brightness(1),
-                )),
-        )];
+    let mut body: Vec<El> = vec![
+        card(t)
+            .padding(CARD_PAD)
+            .gap(10.0)
+            .child(
+                row()
+                    .w_full()
+                    .center_y()
+                    .child(
+                        col()
+                            .grow(1.0)
+                            .min_w(0.0)
+                            .gap(1.0)
+                            .child(text("键盘背光").font(FONT_BODY_STRONG).color(t.text))
+                            .child(
+                                text("关闭后灯光立即熄灭，随时可再打开")
+                                    .font(FONT_CAPTION)
+                                    .color(t.text_muted),
+                            ),
+                    )
+                    .child(switch(
+                        "kb-power",
+                        "键盘背光",
+                        s.kb_switch_on(),
+                        t,
+                        |s: &mut AppState| s.toggle_kb_power(),
+                    )),
+            )
+            .child(keyboard_preview(
+                s.kb.is_powered,
+                s.kb.brightness,
+                keycap,
+                t,
+            ))
+            .child(
+                row()
+                    .w_full()
+                    .center_y()
+                    .child(text("亮度").font(FONT_BODY).color(t.text))
+                    .child(el().grow(1.0))
+                    .child(stepper(
+                        "kb-bright-dec",
+                        "kb-bright-inc",
+                        format!("{}/4", s.kb.brightness),
+                        t,
+                        |s: &mut AppState| s.step_kb_brightness(-1),
+                        |s: &mut AppState| s.step_kb_brightness(1),
+                    )),
+            ),
+    ];
 
     if rgb {
         let mut effect_chips: Vec<El> = Vec::with_capacity(EFFECT_KEYS.len());
@@ -1426,11 +1458,7 @@ fn lighting_view(s: &AppState, t: AppTheme) -> El {
                     row()
                         .w_full()
                         .center_y()
-                        .child(
-                            text("速度")
-                                .font(FONT_BODY)
-                                .color(t.text),
-                        )
+                        .child(text("速度").font(FONT_BODY).color(t.text))
                         .child(el().grow(1.0))
                         .child(stepper(
                             "kb-speed-dec",
@@ -1446,9 +1474,13 @@ fn lighting_view(s: &AppState, t: AppTheme) -> El {
         let mut zone_chips: Vec<El> = Vec::with_capacity(ZONE_KEYS.len());
         for (i, zone) in ZONES.iter().copied().enumerate() {
             let active = s.kb_zone == zone;
-            zone_chips.push(chip(ZONE_KEYS[i], crate::state::zone_label(zone), active, t, move |s: &mut AppState| {
-                s.set_kb_zone(zone)
-            }));
+            zone_chips.push(chip(
+                ZONE_KEYS[i],
+                crate::state::zone_label(zone),
+                active,
+                t,
+                move |s: &mut AppState| s.set_kb_zone(zone),
+            ));
         }
         body.push(section_row("分区", t));
         body.push(
@@ -1483,23 +1515,21 @@ fn lighting_view(s: &AppState, t: AppTheme) -> El {
         );
 
         body.push(section_row("开机灯效", t));
-        body.push(
-            rows_card(
-                vec![switch_row(
+        body.push(rows_card(
+            vec![switch_row(
+                "引导灯效覆盖",
+                "开启后开机自检阶段也显示当前灯效，而不是固件自带的引导动画",
+                switch(
+                    "kb-boot-effect",
                     "引导灯效覆盖",
-                    "开启后开机自检阶段也显示当前灯效，而不是固件自带的引导动画",
-                    switch(
-                        "kb-boot-effect",
-                        "引导灯效覆盖",
-                        s.boot_effect_override,
-                        t,
-                        |s: &mut AppState| s.toggle_boot_effect_override(),
-                    ),
+                    s.boot_effect_override,
                     t,
-                )],
+                    |s: &mut AppState| s.toggle_boot_effect_override(),
+                ),
                 t,
-            ),
-        );
+            )],
+            t,
+        ));
     }
 
     let mut sleep_chips: Vec<El> = Vec::with_capacity(SLEEP_KEYS.len());
@@ -1512,9 +1542,13 @@ fn lighting_view(s: &AppState, t: AppTheme) -> El {
         } else {
             format!("{}min", secs / 60)
         };
-        sleep_chips.push(chip(SLEEP_KEYS[i], label, active, t, move |s: &mut AppState| {
-            s.set_kb_sleep_timeout(secs)
-        }));
+        sleep_chips.push(chip(
+            SLEEP_KEYS[i],
+            label,
+            active,
+            t,
+            move |s: &mut AppState| s.set_kb_sleep_timeout(secs),
+        ));
     }
     body.push(section_row("空闲休眠", t));
     body.push(
@@ -1562,9 +1596,13 @@ fn devices_view(s: &AppState, t: AppTheme) -> El {
         key_rows.push(switch_row(
             "Fn 锁定",
             "锁定后 F 区直接输出 F1-F12",
-            switch("kb-fn-lock", "Fn 锁定", s.kb_hw.fn_lock, t, |s: &mut AppState| {
-                s.toggle_fn_lock()
-            }),
+            switch(
+                "kb-fn-lock",
+                "Fn 锁定",
+                s.kb_hw.fn_lock,
+                t,
+                |s: &mut AppState| s.toggle_fn_lock(),
+            ),
             t,
         ));
     }
@@ -1610,11 +1648,7 @@ fn devices_view(s: &AppState, t: AppTheme) -> El {
             .w_full()
             .center_y()
             .gap(6.0)
-            .child(
-                text("屏幕")
-                    .font(FONT_BODY_STRONG)
-                    .color(t.text),
-            )
+            .child(text("屏幕").font(FONT_BODY_STRONG).color(t.text))
             .child(el().grow(1.0))
             .child(badge(format!("{} Hz", s.refresh_hz), t.accent, t)),
     );
@@ -1647,11 +1681,7 @@ fn devices_view(s: &AppState, t: AppTheme) -> El {
             .w_full()
             .center_y()
             .gap(6.0)
-            .child(
-                text("护眼滤镜")
-                    .font(FONT_BODY)
-                    .color(t.text),
-            )
+            .child(text("护眼滤镜").font(FONT_BODY).color(t.text))
             .child(el().grow(1.0))
             .child(row().gap(6.0).children(blue_chips)),
     );
@@ -1731,9 +1761,12 @@ fn memory_card(s: &AppState, t: AppTheme) -> El {
             .w_full()
             .padding(CARD_PAD)
             .gap(6.0)
-            .child(secondary_button("memory-refresh-btn", "重新读取", t, |s: &mut AppState| {
-                s.refresh_memory_modules()
-            })),
+            .child(secondary_button(
+                "memory-refresh-btn",
+                "重新读取",
+                t,
+                |s: &mut AppState| s.refresh_memory_modules(),
+            )),
     );
     rows_card(rows, t)
 }
@@ -1747,12 +1780,7 @@ fn storage_row(title: String, detail: String, trailing: El, t: AppTheme) -> El {
         .gap(2.0)
         .child(text(title).font(FONT_BODY_STRONG).color(t.text).wrap());
     if !detail.is_empty() {
-        left = left.child(
-            text(detail)
-                .font(FONT_CAPTION)
-                .color(t.text_muted)
-                .wrap(),
-        );
+        left = left.child(text(detail).font(FONT_CAPTION).color(t.text_muted).wrap());
     }
     row()
         .w_full()
@@ -1915,11 +1943,16 @@ fn silicon_card(s: &AppState, t: AppTheme) -> El {
             .w_full()
             .padding(CARD_PAD)
             .gap(6.0)
-            .child(secondary_button("silicon-refresh-btn", "重新读取", t, |s: &mut AppState| {
-                s.refresh_silicon();
-                s.request_gpu_load();
-                s.request_storage();
-            })),
+            .child(secondary_button(
+                "silicon-refresh-btn",
+                "重新读取",
+                t,
+                |s: &mut AppState| {
+                    s.refresh_silicon();
+                    s.request_gpu_load();
+                    s.request_storage();
+                },
+            )),
     );
     rows_card(rows, t)
 }
@@ -1968,29 +2001,52 @@ fn power_plan_card(s: &AppState, t: AppTheme) -> El {
             ));
         }
         if draw.voltage_mv > 0 {
-            rows.push(info_row("电池电压", format!("{:.1} V", draw.voltage_mv as f64 / 1000.0), t));
+            rows.push(info_row(
+                "电池电压",
+                format!("{:.1} V", draw.voltage_mv as f64 / 1000.0),
+                t,
+            ));
         }
     } else {
         rows.push(info_row("实时功率", "读取中…".to_string(), t));
     }
     if let Some(health) = s.battery_health.filter(|h| h.is_meaningful()) {
-        rows.push(info_row("设计容量", format!("{:.1} Wh", f64::from(health.design_mwh) / 1000.0), t));
-        rows.push(info_row("当前满充容量", format!("{:.1} Wh", f64::from(health.full_mwh) / 1000.0), t));
-        rows.push(info_row("电池健康度", format!("{}%", health.health_percent()), t));
+        rows.push(info_row(
+            "设计容量",
+            format!("{:.1} Wh", f64::from(health.design_mwh) / 1000.0),
+            t,
+        ));
+        rows.push(info_row(
+            "当前满充容量",
+            format!("{:.1} Wh", f64::from(health.full_mwh) / 1000.0),
+            t,
+        ));
+        rows.push(info_row(
+            "电池健康度",
+            format!("{}%", health.health_percent()),
+            t,
+        ));
         if let Some(cycles) = health.cycle_count {
             rows.push(info_row("循环次数", format!("{cycles} 次"), t));
         }
     } else {
-        rows.push(info_row("电池报告", "点击刷新读取（约 1 秒）".to_string(), t));
+        rows.push(info_row(
+            "电池报告",
+            "点击刷新读取（约 1 秒）".to_string(),
+            t,
+        ));
     }
     rows.push(
         row()
             .w_full()
             .padding(CARD_PAD)
             .gap(6.0)
-            .child(secondary_button("battery-refresh-btn", "刷新电池报告", t, |s: &mut AppState| {
-                s.request_battery_health_refresh()
-            })),
+            .child(secondary_button(
+                "battery-refresh-btn",
+                "刷新电池报告",
+                t,
+                |s: &mut AppState| s.request_battery_health_refresh(),
+            )),
     );
     rows.push(battery_refresh_block(s, t));
     rows.push(battery_history_block(s, t));
@@ -2001,16 +2057,8 @@ fn power_plan_card(s: &AppState, t: AppTheme) -> El {
 /// 数据来自 `powercfg /batteryreport /xml`，点一次读一次。
 fn battery_history_block(s: &AppState, t: AppTheme) -> El {
     let Some(history) = &s.battery_history else {
-        return col()
-            .w_full()
-            .gap(6.0)
-            .child(divider(t))
-            .child(
-                col()
-                    .w_full()
-                    .padding(CARD_PAD)
-                    .gap(6.0)
-                    .child(
+        return col().w_full().gap(6.0).child(divider(t)).child(
+            col().w_full().padding(CARD_PAD).gap(6.0).child(
                 row()
                     .w_full()
                     .gap(8.0)
@@ -2028,11 +2076,14 @@ fn battery_history_block(s: &AppState, t: AppTheme) -> El {
                                     .wrap(),
                             ),
                     )
-                    .child(secondary_button("battery-history-btn", "读取历史", t, |s: &mut AppState| {
-                        s.request_battery_history()
-                    })),
-                    ),
-            );
+                    .child(secondary_button(
+                        "battery-history-btn",
+                        "读取历史",
+                        t,
+                        |s: &mut AppState| s.request_battery_history(),
+                    )),
+            ),
+        );
     };
 
     let wh = |mwh: u32| format!("{:.1} Wh", f64::from(mwh) / 1000.0);
@@ -2053,34 +2104,33 @@ fn battery_history_block(s: &AppState, t: AppTheme) -> El {
         None => "还没有可比较的满充容量记录".to_string(),
     };
 
-    col()
-        .w_full()
-        .gap(6.0)
-        .child(divider(t))
-        .child(
-            col()
-                .w_full()
-                .padding(CARD_PAD)
-                .gap(6.0)
-                .child(
-                    row()
-                        .w_full()
-                        .gap(8.0)
-                        .center_y()
-                        .child(
-                            col()
-                                .grow(1.0)
-                                .min_w(0.0)
-                                .gap(2.0)
-                                .child(text("电池历史").font(FONT_BODY_STRONG).color(t.text))
-                                .child(text(trend).font(FONT_CAPTION).color(t.text_muted).wrap()),
-                        )
-                        .child(secondary_button("battery-history-btn", "重新读取", t, |s: &mut AppState| {
-                            s.request_battery_history()
-                        })),
-                )
-                .child(crate::widgets::battery_days_chart(&history.days, t)),
-        )
+    col().w_full().gap(6.0).child(divider(t)).child(
+        col()
+            .w_full()
+            .padding(CARD_PAD)
+            .gap(6.0)
+            .child(
+                row()
+                    .w_full()
+                    .gap(8.0)
+                    .center_y()
+                    .child(
+                        col()
+                            .grow(1.0)
+                            .min_w(0.0)
+                            .gap(2.0)
+                            .child(text("电池历史").font(FONT_BODY_STRONG).color(t.text))
+                            .child(text(trend).font(FONT_CAPTION).color(t.text_muted).wrap()),
+                    )
+                    .child(secondary_button(
+                        "battery-history-btn",
+                        "重新读取",
+                        t,
+                        |s: &mut AppState| s.request_battery_history(),
+                    )),
+            )
+            .child(crate::widgets::battery_days_chart(&history.days, t)),
+    )
 }
 
 /// 原厂「电池放电诊断（Battery Refresh）」：不是一键生效的功能，
@@ -2092,13 +2142,19 @@ fn battery_refresh_block(s: &AppState, t: AppTheme) -> El {
         None => "未开始".to_string(),
     };
     let button = if running {
-        secondary_button("battery-refresh-stop", "结束诊断", t, |s: &mut AppState| {
-            s.stop_battery_refresh()
-        })
+        secondary_button(
+            "battery-refresh-stop",
+            "结束诊断",
+            t,
+            |s: &mut AppState| s.stop_battery_refresh(),
+        )
     } else {
-        secondary_button("battery-refresh-start", "开始放电诊断", t, |s: &mut AppState| {
-            s.start_battery_refresh()
-        })
+        secondary_button(
+            "battery-refresh-start",
+            "开始放电诊断",
+            t,
+            |s: &mut AppState| s.start_battery_refresh(),
+        )
     };
     let note = if running {
         "请拔掉电源让电量放到 5% 以下，再接回电源充满，然后点「结束诊断」重新读取电池报告。"
@@ -2110,40 +2166,37 @@ fn battery_refresh_block(s: &AppState, t: AppTheme) -> El {
         .gap(6.0)
         .child(divider(t))
         .child(
-            col()
-            .w_full()
-            .padding(CARD_PAD)
-            .gap(6.0)
-            .child(
-            row()
-                .w_full()
-                .gap(8.0)
-                .center_y()
-                .child(
-                    col()
-                        .grow(1.0)
-                        .min_w(0.0)
-                        .gap(2.0)
-                        .child(text("放电诊断（Battery Refresh）").font(FONT_BODY_STRONG).color(t.text))
-                        .child(
-                            text(status)
-                                .font(FONT_CAPTION)
-                                .color(if running { t.accent_text } else { t.text_muted }),
-                        ),
-                )
-                .child(button),
+            col().w_full().padding(CARD_PAD).gap(6.0).child(
+                row()
+                    .w_full()
+                    .gap(8.0)
+                    .center_y()
+                    .child(
+                        col()
+                            .grow(1.0)
+                            .min_w(0.0)
+                            .gap(2.0)
+                            .child(
+                                text("放电诊断（Battery Refresh）")
+                                    .font(FONT_BODY_STRONG)
+                                    .color(t.text),
+                            )
+                            .child(text(status).font(FONT_CAPTION).color(if running {
+                                t.accent_text
+                            } else {
+                                t.text_muted
+                            })),
+                    )
+                    .child(button),
             ),
         )
         .child(
-            col()
-                .w_full()
-                .padding(CARD_PAD)
-                .child(
-                    text(note.to_string())
-                        .font(FONT_CAPTION)
-                        .color(t.text_muted)
-                        .wrap(),
-                ),
+            col().w_full().padding(CARD_PAD).child(
+                text(note.to_string())
+                    .font(FONT_CAPTION)
+                    .color(t.text_muted)
+                    .wrap(),
+            ),
         )
 }
 
@@ -2198,11 +2251,7 @@ fn colour_card(s: &AppState, t: AppTheme) -> El {
                 .w_full()
                 .padding(CARD_PAD)
                 .gap(8.0)
-                .child(
-                    text("色温")
-                        .font(FONT_BODY)
-                        .color(t.text),
-                )
+                .child(text("色温").font(FONT_BODY).color(t.text))
                 .child(row().w_full().gap(6.0).flex_wrap().children(temp_chips))
                 .child(
                     text("6500K 为中性白，数值越低画面越暖，越低越护眼但会偏黄。")
@@ -2215,11 +2264,7 @@ fn colour_card(s: &AppState, t: AppTheme) -> El {
                 .w_full()
                 .padding(CARD_PAD)
                 .gap(8.0)
-                .child(
-                    text("空闲后关闭屏幕")
-                        .font(FONT_BODY)
-                        .color(t.text),
-                )
+                .child(text("空闲后关闭屏幕").font(FONT_BODY).color(t.text))
                 .child(row().w_full().gap(6.0).flex_wrap().children(timeout_chips)),
             switch_row(
                 "Windows 深色模式",
@@ -2243,23 +2288,20 @@ fn colour_card(s: &AppState, t: AppTheme) -> El {
 /// 原厂「色彩配置文件」：列出系统色彩目录里的 ICC/ICM，一键切到主显示器。
 fn icc_card(s: &AppState, t: AppTheme) -> El {
     let current = s.icc_current.clone().unwrap_or_else(|| "未知".to_string());
-    let mut body = col()
-        .w_full()
-        .gap(8.0)
-        .child(
-            row()
-                .w_full()
-                .gap(6.0)
-                .center_y()
-                .child(
-                    text("色彩配置文件")
-                        .font(FONT_BODY)
-                        .color(t.text)
-                        .grow(1.0)
-                        .min_w(0.0),
-                )
-                .child(badge(current, t.accent, t)),
-        );
+    let mut body = col().w_full().gap(8.0).child(
+        row()
+            .w_full()
+            .gap(6.0)
+            .center_y()
+            .child(
+                text("色彩配置文件")
+                    .font(FONT_BODY)
+                    .color(t.text)
+                    .grow(1.0)
+                    .min_w(0.0),
+            )
+            .child(badge(current, t.accent, t)),
+    );
     if s.icc_profiles.is_empty() {
         body = body.child(
             text("系统色彩目录里没有 ICC/ICM 文件，可先用「颜色管理」导入一份。".to_string())
@@ -2280,14 +2322,12 @@ fn icc_card(s: &AppState, t: AppTheme) -> El {
             ));
         }
         body = body.child(row().w_full().gap(6.0).flex_wrap().children(chips));
-        body = body.child(
-            row().w_full().gap(6.0).child(secondary_button(
-                "icc-refresh-btn",
-                "重新扫描",
-                t,
-                |s: &mut AppState| s.refresh_icc_profiles(),
-            )),
-        );
+        body = body.child(row().w_full().gap(6.0).child(secondary_button(
+            "icc-refresh-btn",
+            "重新扫描",
+            t,
+            |s: &mut AppState| s.refresh_icc_profiles(),
+        )));
         body = body.child(
             text("切换立即写入显示设备；支持色彩管理的应用（如照片、设计软件）会按新配置渲染，桌面整体配色需重新登录才完全跟上。".to_string())
                 .font(FONT_CAPTION)
@@ -2301,10 +2341,7 @@ fn icc_card(s: &AppState, t: AppTheme) -> El {
 /// `sRGB Color Space Profile.icm` → `sRGB Color Space Profile`；太长就截断，
 /// 免得一个文件名的宽度把整行 chip 撑出卡片。
 fn short_profile_name(name: &str) -> String {
-    let stem = name
-        .rsplit_once('.')
-        .map(|(stem, _)| stem)
-        .unwrap_or(name);
+    let stem = name.rsplit_once('.').map(|(stem, _)| stem).unwrap_or(name);
     if stem.chars().count() > 18 {
         let head: String = stem.chars().take(17).collect();
         format!("{head}…")
@@ -2329,7 +2366,11 @@ fn battery_card(s: &AppState, t: AppTheme) -> El {
             bl.enabled && bl.stop_pct == stop,
             t,
             move |s: &mut AppState| {
-                let start = if stop == 80 { 60 } else { s.battery_limit.start_pct };
+                let start = if stop == 80 {
+                    60
+                } else {
+                    s.battery_limit.start_pct
+                };
                 s.set_battery_limit_preset(true, start, stop)
             },
         ));
@@ -2366,11 +2407,7 @@ fn battery_card(s: &AppState, t: AppTheme) -> El {
             row()
                 .w_full()
                 .center_y()
-                .child(
-                    text("起始充电阈值")
-                        .font(FONT_BODY)
-                        .color(t.text),
-                )
+                .child(text("起始充电阈值").font(FONT_BODY).color(t.text))
                 .child(el().grow(1.0))
                 .child(stepper(
                     "bat-start-dec",
@@ -2496,66 +2533,66 @@ fn settings_view(s: &AppState, t: AppTheme) -> El {
     }
 
     let mut startup_rows: Vec<El> = vec![
-                switch_row(
-                    "开机自动启动",
-                    "登录后静默驻留托盘，不弹出窗口",
-                    switch(
-                        "autostart-switch",
-                        "开机自动启动",
-                        s.auto_start,
-                        t,
-                        |s: &mut AppState| s.toggle_auto_start(),
-                    ),
-                    t,
-                ),
-                switch_row(
-                    "关闭时隐藏到托盘",
-                    "关闭按钮只隐藏窗口，热键随时唤回",
-                    switch(
-                        "tray-close-switch",
-                        "关闭时隐藏到托盘",
-                        s.minimize_to_tray,
-                        t,
-                        |s: &mut AppState| {
-                            s.minimize_to_tray = !s.minimize_to_tray;
-                            s.persist_config();
-                        },
-                    ),
-                    t,
-                ),
-                switch_row(
-                    "屏幕提示条（OSD）",
-                    "换模式、风扇、背光、除尘、电池上限、刷新率、显卡模式时，在屏幕下方弹一条提示",
-                    switch(
-                        "osd-switch",
-                        "屏幕提示条",
-                        s.osd_enabled,
-                        t,
-                        |s: &mut AppState| s.toggle_osd(),
-                    ),
-                    t,
-                ),
-            ];
-            if s.oem_installed {
-                startup_rows.push(switch_row(
-                    "原厂服务",
-                    if s.oem_running {
-                        "已挂起，EC 通道独占于本工具"
-                    } else {
-                        "原厂服务会与本工具争用 EC 通道"
-                    },
-                    switch(
-                        "oem-toggle",
-                        "原厂服务",
-                        s.oem_running,
-                        t,
-                        |s: &mut AppState| s.toggle_oem_service(),
-                    ),
-                    t,
-                ));
-            }
+        switch_row(
+            "开机自动启动",
+            "登录后静默驻留托盘，不弹出窗口",
+            switch(
+                "autostart-switch",
+                "开机自动启动",
+                s.auto_start,
+                t,
+                |s: &mut AppState| s.toggle_auto_start(),
+            ),
+            t,
+        ),
+        switch_row(
+            "关闭时隐藏到托盘",
+            "关闭按钮只隐藏窗口，热键随时唤回",
+            switch(
+                "tray-close-switch",
+                "关闭时隐藏到托盘",
+                s.minimize_to_tray,
+                t,
+                |s: &mut AppState| {
+                    s.minimize_to_tray = !s.minimize_to_tray;
+                    s.persist_config();
+                },
+            ),
+            t,
+        ),
+        switch_row(
+            "屏幕提示条（OSD）",
+            "换模式、风扇、背光、除尘、电池上限、刷新率、显卡模式时，在屏幕下方弹一条提示",
+            switch(
+                "osd-switch",
+                "屏幕提示条",
+                s.osd_enabled,
+                t,
+                |s: &mut AppState| s.toggle_osd(),
+            ),
+            t,
+        ),
+    ];
+    if s.oem_installed {
+        startup_rows.push(switch_row(
+            "原厂服务",
+            if s.oem_running {
+                "已挂起，EC 通道独占于本工具"
+            } else {
+                "原厂服务会与本工具争用 EC 通道"
+            },
+            switch(
+                "oem-toggle",
+                "原厂服务",
+                s.oem_running,
+                t,
+                |s: &mut AppState| s.toggle_oem_service(),
+            ),
+            t,
+        ));
+    }
 
-            col()
+    col()
         .w_full()
         .gap(8.0)
         .child(section_row("外观", t))
@@ -2567,11 +2604,7 @@ fn settings_view(s: &AppState, t: AppTheme) -> El {
                     row()
                         .w_full()
                         .center_y()
-                        .child(
-                            text("主题")
-                                .font(FONT_BODY)
-                                .color(t.text),
-                        )
+                        .child(text("主题").font(FONT_BODY).color(t.text))
                         .child(el().grow(1.0))
                         .child(
                             row()
@@ -2607,11 +2640,7 @@ fn settings_view(s: &AppState, t: AppTheme) -> El {
                         .w_full()
                         .center_y()
                         .gap(6.0)
-                        .child(
-                            text("强调色")
-                                .font(FONT_BODY)
-                                .color(t.text),
-                        )
+                        .child(text("强调色").font(FONT_BODY).color(t.text))
                         .child(el().grow(1.0))
                         .child(row().gap(6.0).children(accent_dots)),
                 ),
@@ -2640,10 +2669,15 @@ fn settings_view(s: &AppState, t: AppTheme) -> El {
                                     .truncate(),
                             ),
                         )
-                        .child(secondary_button_tx("quit-app-btn", "退出程序", t, |s: &mut AppState, tx| {
+                        .child(secondary_button_tx(
+                            "quit-app-btn",
+                            "退出程序",
+                            t,
+                            |s: &mut AppState, tx| {
                                 s.quitting = true;
                                 tx.quit()
-                            })),
+                            },
+                        )),
                 )
                 .child(
                     text("Rust · Rune · EC 直通。退出请用托盘菜单，或关闭托盘常驻后点关闭按钮。")
@@ -2687,7 +2721,11 @@ fn hotkey_card(s: &AppState, t: AppTheme) -> El {
                 .flex_wrap()
                 .child(secondary_button(
                     "hotkey-record-btn",
-                    if s.recording_hotkey { "取消录制" } else { "录制" },
+                    if s.recording_hotkey {
+                        "取消录制"
+                    } else {
+                        "录制"
+                    },
                     t,
                     |s: &mut AppState| {
                         if s.recording_hotkey {
@@ -2723,11 +2761,7 @@ fn section_row(title: &str, t: AppTheme) -> El {
         // The fixed height keeps a little air above and below the label.
         .h(22.0)
         .center_y()
-        .child(
-            text(title)
-                .font(FONT_CAPTION)
-                .color(t.text_muted),
-        )
+        .child(text(title).font(FONT_CAPTION).color(t.text_muted))
 }
 
 fn card(t: AppTheme) -> El {
@@ -2768,18 +2802,8 @@ fn switch_row(title: &str, desc: &str, trailing: El, t: AppTheme) -> El {
                 .grow(1.0)
                 .min_w(0.0)
                 .gap(2.0)
-                .child(
-                    text(title)
-                        .font(FONT_BODY_STRONG)
-                        .color(t.text)
-                        .wrap(),
-                )
-                .child(
-                    text(desc)
-                        .font(FONT_CAPTION)
-                        .color(t.text_muted)
-                        .wrap(),
-                ),
+                .child(text(title).font(FONT_BODY_STRONG).color(t.text).wrap())
+                .child(text(desc).font(FONT_CAPTION).color(t.text_muted).wrap()),
         )
         .child(trailing)
 }
@@ -2807,17 +2831,9 @@ fn note_card(title: &str, body: &str, t: AppTheme) -> El {
         .fill(t.surface_alt)
         .child(
             // 标题不挂图标：图标会把标题推到正文右侧，同一张卡里出现两条左缘。
-            text(title)
-                .font(FONT_BODY_STRONG)
-                .color(t.text)
-                .wrap(),
+            text(title).font(FONT_BODY_STRONG).color(t.text).wrap(),
         )
-        .child(
-            text(body)
-                .font(FONT_CAPTION)
-                .color(t.text_muted)
-                .wrap(),
-        )
+        .child(text(body).font(FONT_CAPTION).color(t.text_muted).wrap())
 }
 
 fn badge(label: impl Into<String>, tint: Color, t: AppTheme) -> El {
@@ -2852,11 +2868,22 @@ fn cap_chip(label: &str, supported: bool, t: AppTheme) -> El {
         .radius(4.0)
         .center_y()
         .fill(if supported { t.success_soft } else { t.control })
-        .border(1.0, if supported { t.success.alpha(0.35) } else { t.border })
+        .border(
+            1.0,
+            if supported {
+                t.success.alpha(0.35)
+            } else {
+                t.border
+            },
+        )
         .child(
             text(if supported { "✓" } else { "–" })
                 .font(FONT_CAPTION)
-                .color(if supported { t.success_text } else { t.text_muted }),
+                .color(if supported {
+                    t.success_text
+                } else {
+                    t.text_muted
+                }),
         )
         .child(
             text(label)

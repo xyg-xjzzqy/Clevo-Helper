@@ -166,13 +166,41 @@ pub struct RgbColor {
 }
 
 impl RgbColor {
-    pub const BLUE: Self = Self { r: 0, g: 120, b: 255 };
-    pub const WHITE: Self = Self { r: 255, g: 255, b: 255 };
-    pub const RED: Self = Self { r: 255, g: 48, b: 48 };
-    pub const GREEN: Self = Self { r: 34, g: 197, b: 94 };
-    pub const CYAN: Self = Self { r: 6, g: 182, b: 212 };
-    pub const PURPLE: Self = Self { r: 168, g: 85, b: 247 };
-    pub const AMBER: Self = Self { r: 245, g: 158, b: 11 };
+    pub const BLUE: Self = Self {
+        r: 0,
+        g: 120,
+        b: 255,
+    };
+    pub const WHITE: Self = Self {
+        r: 255,
+        g: 255,
+        b: 255,
+    };
+    pub const RED: Self = Self {
+        r: 255,
+        g: 48,
+        b: 48,
+    };
+    pub const GREEN: Self = Self {
+        r: 34,
+        g: 197,
+        b: 94,
+    };
+    pub const CYAN: Self = Self {
+        r: 6,
+        g: 182,
+        b: 212,
+    };
+    pub const PURPLE: Self = Self {
+        r: 168,
+        g: 85,
+        b: 247,
+    };
+    pub const AMBER: Self = Self {
+        r: 245,
+        g: 158,
+        b: 11,
+    };
 
     pub const fn new(r: u8, g: u8, b: u8) -> Self {
         Self { r, g, b }

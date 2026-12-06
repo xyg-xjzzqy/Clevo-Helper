@@ -424,7 +424,11 @@ mod win_impl {
             return None;
         }
         let len = (bytes as usize / 2).min(buf.len());
-        Some(String::from_utf16_lossy(&buf[..len]).trim_end_matches('\0').to_string())
+        Some(
+            String::from_utf16_lossy(&buf[..len])
+                .trim_end_matches('\0')
+                .to_string(),
+        )
     }
 
     pub fn active_plan() -> Option<PowerPlan> {
@@ -756,12 +760,43 @@ mod tests {
 
     #[test]
     fn cpu_limits_never_invert_and_keep_a_floor() {
-        assert_eq!(CpuLimits::clamp(0, 250), CpuLimits { min_pct: 5, max_pct: 100 });
-        assert_eq!(CpuLimits::clamp(80, 60), CpuLimits { min_pct: 60, max_pct: 60 });
-        assert_eq!(CpuLimits::clamp(5, 60), CpuLimits { min_pct: 5, max_pct: 60 });
+        assert_eq!(
+            CpuLimits::clamp(0, 250),
+            CpuLimits {
+                min_pct: 5,
+                max_pct: 100
+            }
+        );
+        assert_eq!(
+            CpuLimits::clamp(80, 60),
+            CpuLimits {
+                min_pct: 60,
+                max_pct: 60
+            }
+        );
+        assert_eq!(
+            CpuLimits::clamp(5, 60),
+            CpuLimits {
+                min_pct: 5,
+                max_pct: 60
+            }
+        );
         assert!(CpuLimits::default().is_default());
-        assert!(!CpuLimits { min_pct: 5, max_pct: 60 }.is_default());
-        assert_eq!(CpuLimits { min_pct: 5, max_pct: 60 }.label(), "5% – 60%");
+        assert!(
+            !CpuLimits {
+                min_pct: 5,
+                max_pct: 60
+            }
+            .is_default()
+        );
+        assert_eq!(
+            CpuLimits {
+                min_pct: 5,
+                max_pct: 60
+            }
+            .label(),
+            "5% – 60%"
+        );
     }
 
     #[test]
@@ -806,7 +841,11 @@ mod tests {
         assert!(!BoostMode::UI.contains(&BoostMode::AggressiveGuaranteed));
         assert_eq!(BoostMode::Disabled.label(), "关闭");
         assert_eq!(
-            CpuTuning { boost: BoostMode::Disabled, epp: 75 }.label(),
+            CpuTuning {
+                boost: BoostMode::Disabled,
+                epp: 75
+            }
+            .label(),
             "关闭 · 偏省电"
         );
     }
@@ -830,7 +869,10 @@ mod tests {
         for plan in PowerPlan::ALL {
             assert_eq!(PowerPlan::from_guid(plan.guid()), Some(plan));
         }
-        assert_eq!(PowerPlan::from_guid(" 381B4222-F694-41F0-9685-FF5BB260DF2E "), Some(PowerPlan::Balanced));
+        assert_eq!(
+            PowerPlan::from_guid(" 381B4222-F694-41F0-9685-FF5BB260DF2E "),
+            Some(PowerPlan::Balanced)
+        );
         assert_eq!(PowerPlan::from_guid("nope"), None);
     }
 

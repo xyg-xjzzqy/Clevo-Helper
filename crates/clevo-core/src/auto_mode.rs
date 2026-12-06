@@ -224,8 +224,7 @@ pub fn compute_power_index(telemetry: &TelemetryData, cpu_load_percent: f64) -> 
 
     let mut effective_load = cpu_load_percent.clamp(0.0, 100.0);
     if telemetry.is_gpu_active && telemetry.gpu_temp_c >= 60 {
-        let gpu_floor =
-            ((f64::from(telemetry.gpu_temp_c) - 55.0) / 25.0 * 65.0).clamp(0.0, 65.0);
+        let gpu_floor = ((f64::from(telemetry.gpu_temp_c) - 55.0) / 25.0 * 65.0).clamp(0.0, 65.0);
         effective_load = effective_load.max(gpu_floor);
     }
 

@@ -8,8 +8,8 @@ mod imp {
     use windows::Win32::Foundation::{RPC_E_CHANGED_MODE, S_FALSE, S_OK};
     use windows::Win32::System::Com::{
         CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
-        CoUninitialize,
-        CoSetProxyBlanket, EOAC_NONE, RPC_C_AUTHN_LEVEL_CALL, RPC_C_IMP_LEVEL_IMPERSONATE,
+        CoSetProxyBlanket, CoUninitialize, EOAC_NONE, RPC_C_AUTHN_LEVEL_CALL,
+        RPC_C_IMP_LEVEL_IMPERSONATE,
     };
     use windows::Win32::System::Variant::VARIANT;
     use windows::Win32::System::Wmi::{
@@ -20,7 +20,6 @@ mod imp {
 
     const RPC_C_AUTHN_WINNT: u32 = 10;
     const RPC_C_AUTHZ_NONE: u32 = 0;
-
 
     /// COM 套间的“只借用不永久占用”守卫。
     ///
@@ -64,12 +63,19 @@ mod imp {
     fn exec_clevo_get_res(method: &str, arg: Option<u32>) -> Result<u32, String> {
         unsafe {
             let _com = ComGuard::enter().ok_or("CoInit failed")?;
-            let locator: IWbemLocator =
-                CoCreateInstance(&WbemLocator, None, CLSCTX_INPROC_SERVER)
-                    .map_err(|e| format!("Locator:0x{:08X}", e.code().0 as u32))?;
+            let locator: IWbemLocator = CoCreateInstance(&WbemLocator, None, CLSCTX_INPROC_SERVER)
+                .map_err(|e| format!("Locator:0x{:08X}", e.code().0 as u32))?;
             let ns = BSTR::from(r"root\WMI");
             let services: IWbemServices = locator
-                .ConnectServer(&ns, &BSTR::new(), &BSTR::new(), &BSTR::new(), 0, &BSTR::new(), None)
+                .ConnectServer(
+                    &ns,
+                    &BSTR::new(),
+                    &BSTR::new(),
+                    &BSTR::new(),
+                    0,
+                    &BSTR::new(),
+                    None,
+                )
                 .map_err(|e| format!("Connect:0x{:08X}", e.code().0 as u32))?;
             let _ = CoSetProxyBlanket(
                 &services,
@@ -116,7 +122,13 @@ mod imp {
             let class_name = BSTR::from("CLEVO_GET");
             let mut class_obj: Option<IWbemClassObject> = None;
             services
-                .GetObject(&class_name, Default::default(), None, Some(&mut class_obj), None)
+                .GetObject(
+                    &class_name,
+                    Default::default(),
+                    None,
+                    Some(&mut class_obj),
+                    None,
+                )
                 .map_err(|e| format!("GetObj:0x{:08X}", e.code().0 as u32))?;
             let class_obj = class_obj.ok_or_else(|| "NoClass".to_string())?;
 
@@ -183,7 +195,8 @@ mod imp {
 
     impl WmiClevoTransport {
         pub fn try_connect() -> Option<Self> {
-            exec_clevo_get("BiosSpecialFeature", None).or_else(|| exec_clevo_get("Fan1Info", None))?;
+            exec_clevo_get("BiosSpecialFeature", None)
+                .or_else(|| exec_clevo_get("Fan1Info", None))?;
             Some(Self {
                 lock: Mutex::new(()),
                 last_err: Mutex::new(String::new()),
@@ -191,10 +204,7 @@ mod imp {
         }
 
         pub fn last_error(&self) -> String {
-            self.last_err
-                .lock()
-                .map(|g| g.clone())
-                .unwrap_or_default()
+            self.last_err.lock().map(|g| g.clone()).unwrap_or_default()
         }
     }
 

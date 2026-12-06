@@ -12,8 +12,10 @@ mod imp {
 
     #[link(name = "gdi32")]
     unsafe extern "system" {
-        fn SetDeviceGammaRamp(hdc: *mut core::ffi::c_void, lp_ramp: *const core::ffi::c_void)
-            -> i32;
+        fn SetDeviceGammaRamp(
+            hdc: *mut core::ffi::c_void,
+            lp_ramp: *const core::ffi::c_void,
+        ) -> i32;
     }
 
     pub fn query_refresh_rates() -> (u32, Vec<u32>) {
@@ -82,11 +84,15 @@ mod imp {
     fn kelvin_scale(kelvin: u32) -> (f64, f64, f64) {
         let t = kelvin.clamp(2500, 12000) as f64 / 100.0;
         let (r, g, b) = if t <= 66.0 {
-            (255.0, 99.470_802_586_1 * t.ln() - 161.119_568_166_1, if t <= 19.0 {
-                0.0
-            } else {
-                138.517_731_223_1 * (t - 10.0).ln() - 305.044_792_730_7
-            })
+            (
+                255.0,
+                99.470_802_586_1 * t.ln() - 161.119_568_166_1,
+                if t <= 19.0 {
+                    0.0
+                } else {
+                    138.517_731_223_1 * (t - 10.0).ln() - 305.044_792_730_7
+                },
+            )
         } else {
             (
                 329.698_727_446 * (t - 60.0).powf(-0.133_204_759_2),
@@ -166,7 +172,7 @@ mod imp {
     /// Flips the Windows app/system dark mode and tells running apps to repaint.
     pub fn set_system_dark_mode(dark: bool) -> Result<(), HwError> {
         use windows_sys::Win32::System::Registry::{
-            HKEY_CURRENT_USER, KEY_SET_VALUE, RegCloseKey, RegOpenKeyExW, RegSetValueExW, REG_DWORD,
+            HKEY_CURRENT_USER, KEY_SET_VALUE, REG_DWORD, RegCloseKey, RegOpenKeyExW, RegSetValueExW,
         };
         use windows_sys::Win32::UI::WindowsAndMessaging::{
             HWND_BROADCAST, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_SETTINGCHANGE,
@@ -174,9 +180,8 @@ mod imp {
 
         let sub = wide(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
         let mut hkey = std::ptr::null_mut();
-        let rc = unsafe {
-            RegOpenKeyExW(HKEY_CURRENT_USER, sub.as_ptr(), 0, KEY_SET_VALUE, &mut hkey)
-        };
+        let rc =
+            unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, sub.as_ptr(), 0, KEY_SET_VALUE, &mut hkey) };
         if rc != 0 || hkey.is_null() {
             return Err(HwError::new("无法打开个性化设置注册表"));
         }
@@ -256,9 +261,7 @@ mod imp {
         use windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE;
         const SUB_VIDEO: &str = "7516b95f-f776-4464-8c53-06167f40cc99";
         const VIDEOIDLE: &str = "3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e";
-        let Some(scheme) =
-            active_scheme_guid_for_settings().map(|g| g.to_ascii_uppercase())
-        else {
+        let Some(scheme) = active_scheme_guid_for_settings().map(|g| g.to_ascii_uppercase()) else {
             return 10;
         };
         let sub = format!(
@@ -309,7 +312,11 @@ mod imp {
             return None;
         }
         let len = (bytes as usize / 2).min(buf.len());
-        Some(String::from_utf16_lossy(&buf[..len]).trim_end_matches('\0').to_string())
+        Some(
+            String::from_utf16_lossy(&buf[..len])
+                .trim_end_matches('\0')
+                .to_string(),
+        )
     }
 }
 

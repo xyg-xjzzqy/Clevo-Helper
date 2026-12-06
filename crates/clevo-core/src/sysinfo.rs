@@ -379,14 +379,20 @@ impl MemoryModule {
     pub fn describe(&self) -> String {
         let capacity = format!("{:.0} GB", self.capacity_gb());
         if self.configured_mhz == 0 || self.configured_mhz >= self.speed_mhz {
-            format!("{capacity} · {} MT/s", self.speed_mhz.max(self.configured_mhz))
+            format!(
+                "{capacity} · {} MT/s",
+                self.speed_mhz.max(self.configured_mhz)
+            )
         } else {
-            format!("{capacity} · {} MT/s（标称 {}）", self.configured_mhz, self.speed_mhz)
+            format!(
+                "{capacity} · {} MT/s（标称 {}）",
+                self.configured_mhz, self.speed_mhz
+            )
         }
     }
 
     /// 「Controller0-ChannelA-DIMM0」这种全路径在 400px 面板里放不下，
-/// 缩成「ChannelA-DIMM0」——槽位信息一点没丢，只是省掉了控制器前缀。
+    /// 缩成「ChannelA-DIMM0」——槽位信息一点没丢，只是省掉了控制器前缀。
     pub fn slot_label(&self) -> String {
         if self.locator.is_empty() {
             return "内存".to_string();
@@ -429,8 +435,8 @@ mod imp {
     use windows::Win32::Foundation::{RPC_E_CHANGED_MODE, S_FALSE, S_OK};
     use windows::Win32::System::Com::{
         CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
-        CoUninitialize,
-        CoSetProxyBlanket, EOAC_NONE, RPC_C_AUTHN_LEVEL_CALL, RPC_C_IMP_LEVEL_IMPERSONATE,
+        CoSetProxyBlanket, CoUninitialize, EOAC_NONE, RPC_C_AUTHN_LEVEL_CALL,
+        RPC_C_IMP_LEVEL_IMPERSONATE,
     };
     use windows::Win32::System::Variant::{
         VARIANT, VT_BOOL, VT_BSTR, VT_I1, VT_I2, VT_I4, VT_I8, VT_UI1, VT_UI2, VT_UI4, VT_UI8,
@@ -443,7 +449,6 @@ mod imp {
 
     const RPC_C_AUTHN_WINNT: u32 = 10;
     const RPC_C_AUTHZ_NONE: u32 = 0;
-
 
     /// COM 套间的“只借用不永久占用”守卫。
     ///
@@ -490,11 +495,9 @@ mod imp {
             let Some(_com) = ComGuard::enter() else {
                 return;
             };
-            let Ok(locator) = CoCreateInstance::<_, IWbemLocator>(
-                &WbemLocator,
-                None,
-                CLSCTX_INPROC_SERVER,
-            ) else {
+            let Ok(locator) =
+                CoCreateInstance::<_, IWbemLocator>(&WbemLocator, None, CLSCTX_INPROC_SERVER)
+            else {
                 return;
             };
             let ns = BSTR::from(namespace);
@@ -552,11 +555,9 @@ mod imp {
             let Some(_com) = ComGuard::enter() else {
                 return;
             };
-            let Ok(locator) = CoCreateInstance::<_, IWbemLocator>(
-                &WbemLocator,
-                None,
-                CLSCTX_INPROC_SERVER,
-            ) else {
+            let Ok(locator) =
+                CoCreateInstance::<_, IWbemLocator>(&WbemLocator, None, CLSCTX_INPROC_SERVER)
+            else {
                 return;
             };
             let ns = BSTR::from(namespace);
@@ -613,13 +614,7 @@ mod imp {
                 VT_BOOL => Some(i64::from(raw.Anonymous.boolVal.0 != 0)),
                 // WMI 会把 64 位整数（Capacity 等）以 BSTR 形式返回，
                 // 直接按 INT 读会一律拿到 0，内存条就全被当成无效条跳过。
-                VT_BSTR => raw
-                    .Anonymous
-                    .bstrVal
-                    .to_string()
-                    .trim()
-                    .parse::<i64>()
-                    .ok(),
+                VT_BSTR => raw.Anonymous.bstrVal.to_string().trim().parse::<i64>().ok(),
                 _ => None,
             }
         }
@@ -678,7 +673,9 @@ mod imp {
     }
 
     fn bool_field(obj: &IWbemClassObject, name: &str) -> bool {
-        value_of(obj, name).and_then(|v| as_bool(&v)).unwrap_or(false)
+        value_of(obj, name)
+            .and_then(|v| as_bool(&v))
+            .unwrap_or(false)
     }
 
     /// 64 位计数器：WMI 常常把它们当成十进制字符串给出（`"850722816"`），
@@ -772,7 +769,7 @@ mod imp {
             },
         );
         // 显存大的排前面：本机常年挂着远程控制软件的虚拟显示适配器（Idd/Zako 等），
-// 不带显存信息，排在真正的独显后面才不会把 GPU 资讯挤掉。
+        // 不带显存信息，排在真正的独显后面才不会把 GPU 资讯挤掉。
         gpus.sort_by(|a, b| {
             b.vram_bytes
                 .cmp(&a.vram_bytes)
@@ -1034,9 +1031,12 @@ mod imp {
                 .encode_utf16()
                 .chain(std::iter::once(0))
                 .collect();
-            let timeout_key: Vec<u16> = "Timeout".encode_utf16().chain(std::iter::once(0)).collect();
-            let brightness_key: Vec<u16> =
-                "Brightness".encode_utf16().chain(std::iter::once(0)).collect();
+            let timeout_key: Vec<u16> =
+                "Timeout".encode_utf16().chain(std::iter::once(0)).collect();
+            let brightness_key: Vec<u16> = "Brightness"
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
 
             let mut in_signature = None;
             let mut out_signature = None;
@@ -1046,7 +1046,10 @@ mod imp {
                 &mut in_signature,
                 &mut out_signature,
             ) {
-                outcome = Err(HwError::new(format!("取不到 WmiSetBrightness 签名：{}", e.code().0)));
+                outcome = Err(HwError::new(format!(
+                    "取不到 WmiSetBrightness 签名：{}",
+                    e.code().0
+                )));
                 return;
             }
             let Some(in_signature) = in_signature else {
@@ -1063,12 +1066,7 @@ mod imp {
 
             let timeout = variant_u32(0);
             let brightness = variant_u8(pct);
-            if let Err(e) = params.Put(
-                PCWSTR::from_raw(timeout_key.as_ptr()),
-                0,
-                &timeout,
-                0,
-            ) {
+            if let Err(e) = params.Put(PCWSTR::from_raw(timeout_key.as_ptr()), 0, &timeout, 0) {
                 outcome = Err(HwError::new(format!("写入 Timeout 失败：{}", e.code().0)));
                 return;
             }
@@ -1078,7 +1076,10 @@ mod imp {
                 &brightness,
                 VT_UI1.0 as i32,
             ) {
-                outcome = Err(HwError::new(format!("写入 Brightness 失败：{}", e.code().0)));
+                outcome = Err(HwError::new(format!(
+                    "写入 Brightness 失败：{}",
+                    e.code().0
+                )));
                 return;
             }
 
@@ -1099,7 +1100,9 @@ mod imp {
         outcome?;
         match display_brightness() {
             Some(now) if now == pct => Ok(now),
-            Some(now) => Err(HwError::new(format!("系统没有接受该亮度（当前仍是 {now}%）"))),
+            Some(now) => Err(HwError::new(format!(
+                "系统没有接受该亮度（当前仍是 {now}%）"
+            ))),
             None => Ok(pct),
         }
     }
@@ -1145,7 +1148,11 @@ mod imp {
         if adapters.is_empty() {
             return Err(HwError::new("没有找到无线网卡或蓝牙适配器"));
         }
-        let verb = if enabled { "Enable-NetAdapter" } else { "Disable-NetAdapter" };
+        let verb = if enabled {
+            "Enable-NetAdapter"
+        } else {
+            "Disable-NetAdapter"
+        };
         let mut changed = 0usize;
         let mut first_error: Option<String> = None;
         for adapter in &adapters {
@@ -1153,10 +1160,11 @@ mod imp {
                 continue;
             }
             let quoted = adapter.connection.replace('\'', "''");
-            let script = format!(
-                "{verb} -Name '{quoted}' -Confirm:$false -ErrorAction Stop"
-            );
-            match run_hidden("powershell", &["-NoProfile", "-NonInteractive", "-Command", &script]) {
+            let script = format!("{verb} -Name '{quoted}' -Confirm:$false -ErrorAction Stop");
+            match run_hidden(
+                "powershell",
+                &["-NoProfile", "-NonInteractive", "-Command", &script],
+            ) {
                 Ok(()) => changed += 1,
                 Err(message) => {
                     first_error.get_or_insert(message);
@@ -1716,7 +1724,13 @@ mod tests {
         assert_eq!(airplane_mode(&[on.clone(), bt.clone()]), Some(true));
         // 只要还有一个开着，就不算飞行模式（蓝牙单独开着也一样）。
         assert_eq!(
-            airplane_mode(&[on.clone(), WirelessAdapter { enabled: true, ..bt.clone() }]),
+            airplane_mode(&[
+                on.clone(),
+                WirelessAdapter {
+                    enabled: true,
+                    ..bt.clone()
+                }
+            ]),
             Some(false)
         );
         assert_eq!(on.label(), "WLAN · Intel(R) Wi-Fi 6E AX211 160MHz");

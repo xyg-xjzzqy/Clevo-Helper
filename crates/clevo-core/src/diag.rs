@@ -93,7 +93,8 @@ pub fn collect_system_board_info() -> (String, String, String, bool, bool) {
     fn read_reg_str(subkey: &str, value_name: &str) -> String {
         let mut hkey: HKEY = std::ptr::null_mut();
         let sub_w = wide(subkey);
-        let rc = unsafe { RegOpenKeyExW(HKEY_LOCAL_MACHINE, sub_w.as_ptr(), 0, KEY_READ, &mut hkey) };
+        let rc =
+            unsafe { RegOpenKeyExW(HKEY_LOCAL_MACHINE, sub_w.as_ptr(), 0, KEY_READ, &mut hkey) };
         if rc != 0 || hkey.is_null() {
             return String::new();
         }
@@ -123,7 +124,8 @@ pub fn collect_system_board_info() -> (String, String, String, bool, bool) {
     fn check_clv0001() -> (bool, bool) {
         let mut hkey: HKEY = std::ptr::null_mut();
         let sub_w = wide(r"SYSTEM\CurrentControlSet\Enum\ACPI\CLV0001");
-        let rc = unsafe { RegOpenKeyExW(HKEY_LOCAL_MACHINE, sub_w.as_ptr(), 0, KEY_READ, &mut hkey) };
+        let rc =
+            unsafe { RegOpenKeyExW(HKEY_LOCAL_MACHINE, sub_w.as_ptr(), 0, KEY_READ, &mut hkey) };
         if rc != 0 || hkey.is_null() {
             return (false, false);
         }
@@ -183,7 +185,11 @@ mod tests {
         assert_eq!(diag.machine_label(), "COLORFUL P15 24");
         let info = collect_system_board_info();
         eprintln!("BOARD_INFO={info:?}");
-        assert!(!info.1.contains("InsydeDCHU"), "unexpected product: {:?}", info);
+        assert!(
+            !info.1.contains("InsydeDCHU"),
+            "unexpected product: {:?}",
+            info
+        );
         let (_svc, live_diag) = crate::hw::create_hw_service_with_diag();
         eprintln!("LIVE_DIAG={live_diag:?}");
         assert!(!live_diag.machine_label().contains("InsydeDCHU"));

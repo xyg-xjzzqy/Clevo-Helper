@@ -60,7 +60,7 @@ pub fn recent(limit: usize) -> Vec<String> {
 #[cfg(windows)]
 mod imp {
     use windows_sys::Win32::System::EventLog::{
-        EVENTLOG_INFORMATION_TYPE, DeregisterEventSource, RegisterEventSourceW, ReportEventW,
+        DeregisterEventSource, EVENTLOG_INFORMATION_TYPE, RegisterEventSourceW, ReportEventW,
     };
 
     fn wide(text: &str) -> Vec<u16> {

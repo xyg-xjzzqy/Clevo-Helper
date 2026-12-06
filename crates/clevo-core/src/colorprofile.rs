@@ -14,8 +14,9 @@ mod imp {
 
     use windows_sys::Win32::Graphics::Gdi::{GetDC, ReleaseDC};
     use windows_sys::Win32::UI::ColorSystem::{
-        CPST_RGB_WORKING_SPACE, CPST_STANDARD_DISPLAY_COLOR_MODE, CPT_ICC, WCS_PROFILE_MANAGEMENT_SCOPE_CURRENT_USER,
-        WcsGetDefaultColorProfile, WcsGetDefaultColorProfileSize, WcsSetDefaultColorProfile,
+        CPST_RGB_WORKING_SPACE, CPST_STANDARD_DISPLAY_COLOR_MODE, CPT_ICC,
+        WCS_PROFILE_MANAGEMENT_SCOPE_CURRENT_USER, WcsGetDefaultColorProfile,
+        WcsGetDefaultColorProfileSize, WcsSetDefaultColorProfile,
     };
 
     #[link(name = "gdi32")]
@@ -167,10 +168,7 @@ mod imp {
             return Err(HwError::new("色彩配置文件路径包含非法字符"));
         };
         let wide_path = wide(path_str);
-        for subtype in [
-            CPST_STANDARD_DISPLAY_COLOR_MODE,
-            CPST_RGB_WORKING_SPACE,
-        ] {
+        for subtype in [CPST_STANDARD_DISPLAY_COLOR_MODE, CPST_RGB_WORKING_SPACE] {
             if !wcs_set(subtype, &wide_path) {
                 continue;
             }

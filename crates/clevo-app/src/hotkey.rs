@@ -473,9 +473,7 @@ mod win_ipc {
         CloseHandle, ERROR_ALREADY_EXISTS, GENERIC_READ, GENERIC_WRITE, GetLastError, HANDLE,
         INVALID_HANDLE_VALUE, WAIT_OBJECT_0,
     };
-    use windows_sys::Win32::Storage::FileSystem::{
-        CreateFileW, FILE_SHARE_NONE, OPEN_EXISTING,
-    };
+    use windows_sys::Win32::Storage::FileSystem::{CreateFileW, FILE_SHARE_NONE, OPEN_EXISTING};
     use windows_sys::Win32::System::IO::DeviceIoControl;
     use windows_sys::Win32::System::Threading::{
         CREATE_NO_WINDOW, CreateEventW, CreateMutexW, DETACHED_PROCESS, EVENT_MODIFY_STATE,
@@ -652,8 +650,7 @@ mod win_ipc {
         let wake_raw = wake_ev as usize;
         std::thread::spawn(move || {
             let wake_ev = wake_raw as HANDLE;
-            let dev_path =
-                to_wide(r"\\?\ACPI#CLV0001#1#{86994c74-ad43-4812-b7e7-0c420b5c5fd7}");
+            let dev_path = to_wide(r"\\?\ACPI#CLV0001#1#{86994c74-ad43-4812-b7e7-0c420b5c5fd7}");
             let dev = unsafe {
                 CreateFileW(
                     dev_path.as_ptr(),
@@ -771,9 +768,7 @@ mod win_ipc {
                     let _ = CloseHandle(again);
                 }
             }
-            if daemon_mutex.is_null()
-                || unsafe { GetLastError() } == ERROR_ALREADY_EXISTS
-            {
+            if daemon_mutex.is_null() || unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
                 crate::startup_log("daemon: another daemon still holds the mutex, exiting");
                 return;
             }
@@ -816,14 +811,14 @@ mod win_ipc {
 
             if wait == WAIT_OBJECT_0 {
                 apply_daemon_register(reg_ok_ev, reg_fail_ev);
-        spawn_acpi_bridge_fn_listener(wake_ev);
+                spawn_acpi_bridge_fn_listener(wake_ev);
             } else if wait == WAIT_OBJECT_0 + 1 {
                 unsafe {
                     let _ = UnregisterHotKey(std::ptr::null_mut(), HOTKEY_ID);
                 }
             } else if wait == WAIT_OBJECT_0 + 2 {
                 apply_daemon_register(reg_ok_ev, reg_fail_ev);
-        spawn_acpi_bridge_fn_listener(wake_ev);
+                spawn_acpi_bridge_fn_listener(wake_ev);
             } else if wait == WAIT_OBJECT_0 + 3 {
                 unsafe {
                     let _ = UnregisterHotKey(std::ptr::null_mut(), HOTKEY_ID);

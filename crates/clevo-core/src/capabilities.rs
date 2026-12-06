@@ -12,7 +12,10 @@ pub fn detect_capabilities(native: &dyn DchuTransport) -> HardwareCapabilities {
     let supports_fan_offset = !wmi96.is_some_and(|v| ((v >> 10) & 1) != 0);
 
     let mut keyboard_type = KEYBOARD_TYPE_UNKNOWN;
-    if native.try_read_wmi(constants::CMD_GET_SUPPORT_FEATURE).is_some() {
+    if native
+        .try_read_wmi(constants::CMD_GET_SUPPORT_FEATURE)
+        .is_some()
+    {
         let mut buffer = [0u8; constants::BUFFER_SIZE_256];
         if native.try_read_wmi_buffer(constants::CMD_HW_CAPABILITIES, &mut buffer) {
             keyboard_type = buffer[15];

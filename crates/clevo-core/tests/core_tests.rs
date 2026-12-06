@@ -91,7 +91,10 @@ impl DchuTransport for FakeDchu {
     }
 
     fn try_send_command(&self, command: i32, payload: &[u8]) -> bool {
-        self.commands.lock().unwrap().push((command, payload.to_vec()));
+        self.commands
+            .lock()
+            .unwrap()
+            .push((command, payload.to_vec()));
         true
     }
 }
@@ -209,11 +212,16 @@ fn keyboard_sleep_timeout_packets_match_cc30_layout() {
     let cmds = fake.commands.lock().unwrap();
     let sleep_cmds: Vec<&Vec<u8>> = cmds
         .iter()
-        .filter(|(c, p)| *c == constants::CMD_SYS_CONTROL && p.get(3) == Some(&constants::SUB_SLEEP_TIMER))
+        .filter(|(c, p)| {
+            *c == constants::CMD_SYS_CONTROL && p.get(3) == Some(&constants::SUB_SLEEP_TIMER)
+        })
         .map(|(_, p)| p)
         .collect();
     assert_eq!(sleep_cmds.len(), 2);
-    assert_eq!(sleep_cmds[0], &vec![0xFF, 30, 0, constants::SUB_SLEEP_TIMER]);
+    assert_eq!(
+        sleep_cmds[0],
+        &vec![0xFF, 30, 0, constants::SUB_SLEEP_TIMER]
+    );
     assert_eq!(sleep_cmds[1], &vec![0, 0, 0, constants::SUB_SLEEP_TIMER]);
     drop(cmds);
 
