@@ -127,7 +127,7 @@ mod energy_impl {
             GetLocalTime(&mut st);
             // SYSTEMTIME.wDayOfWeek: 0 = 周日 … 6 = 周六，换成 0 = 周一。
             let weekday = ((st.wDayOfWeek + 6) % 7) as u8;
-            let minute = u16::from(st.wHour) * 60 + u16::from(st.wMinute);
+            let minute = st.wHour * 60 + st.wMinute;
             (weekday, minute)
         }
     }

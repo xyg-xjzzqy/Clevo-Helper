@@ -90,7 +90,7 @@ impl FanMode {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct TelemetryData {
     pub cpu_temp_c: u8,
     pub gpu_temp_c: u8,
@@ -108,29 +108,6 @@ pub struct TelemetryData {
     pub fan3_duty_percent: u8,
     pub gpu2_temp_c: u8,
     pub sys_temp_c: u8,
-}
-
-impl Default for TelemetryData {
-    fn default() -> Self {
-        Self {
-            cpu_temp_c: 0,
-            gpu_temp_c: 0,
-            is_gpu_active: false,
-            fan1_rpm: 0,
-            fan2_rpm: 0,
-            fan1_duty_percent: 0,
-            fan2_duty_percent: 0,
-            fan1_duty_raw: 0,
-            fan2_duty_raw: 0,
-            fan1_raw_tach: 0,
-            fan2_raw_tach: 0,
-            raw_gpu_temp_c: 0,
-            fan3_rpm: 0,
-            fan3_duty_percent: 0,
-            gpu2_temp_c: 0,
-            sys_temp_c: 0,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

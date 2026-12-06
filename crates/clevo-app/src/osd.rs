@@ -144,10 +144,7 @@ pub fn tick() -> bool {
     let expired = {
         let shared = state();
         let g = lock(&shared);
-        match g.deadline {
-            Some(deadline) if g.armed && Instant::now() >= deadline => true,
-            _ => false,
-        }
+        matches!(g.deadline, Some(deadline) if g.armed && Instant::now() >= deadline)
     };
     if !expired {
         return false;
@@ -288,10 +285,7 @@ mod tests {
         }
         let expired = {
             let g = lock(&shared);
-            match g.deadline {
-                Some(deadline) if g.armed && Instant::now() >= deadline => true,
-                _ => false,
-            }
+            matches!(g.deadline, Some(deadline) if g.armed && Instant::now() >= deadline)
         };
         assert!(expired, "过了截止时间就该收起来");
         let g = lock(&shared);

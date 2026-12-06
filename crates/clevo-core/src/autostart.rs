@@ -285,7 +285,9 @@ mod tests {
         assert_eq!(&bytes[..2], &[0xFF, 0xFE]);
         assert!(xml.contains(r#"encoding="UTF-16""#));
         let decoded: Vec<u16> = bytes[2..]
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|c| u16::from_le_bytes([c[0], c[1]]))
             .collect();
         assert_eq!(String::from_utf16(&decoded).unwrap(), xml);

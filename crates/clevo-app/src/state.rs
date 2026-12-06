@@ -442,7 +442,7 @@ impl AppState {
             (165, vec![60, 165])
         };
 
-        let state = Self {
+        Self {
             hw,
             bg,
             hotkey_ctrl,
@@ -615,7 +615,7 @@ impl AppState {
             } else {
                 Some(clevo_core::CpuTuning::default())
             },
-            power_limits: power_limits.clone(),
+            power_limits,
             battery_health: None,
             battery_history: None,
             battery_health_due: false,
@@ -658,8 +658,7 @@ impl AppState {
             tray: None,
             last_tray_menu: None,
             last_tray_tip: String::new(),
-        };
-        state
+        }
     }
 
     pub fn sync_tray(&mut self) {

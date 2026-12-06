@@ -470,9 +470,11 @@ fn spawn_osd_demo() {
             (osd::OsdIcon::Keyboard, "键盘背光", "3/4"),
             (osd::OsdIcon::Bolt, "强冷已开启", "风扇保持满转"),
         ];
-        for i in 0.. {
+        let mut i = 0usize;
+        loop {
             let (icon, title, detail) = items[i % items.len()];
             osd::notify(icon, title, detail);
+            i += 1;
             std::thread::sleep(std::time::Duration::from_millis(2_000));
         }
     });
@@ -627,9 +629,9 @@ fn install_crash_filter() {
             let mut module: isize = 0;
             let ok = GetModuleHandleExW(FROM_ADDRESS, address as *const u16, &mut module);
             let mut name_buf = [0u16; 512];
-            let name = if ok == 0 || module == 0 {
-                String::from("?")
-            } else if GetModuleFileNameW(module, name_buf.as_mut_ptr(), name_buf.len() as u32) == 0
+            let name = if ok == 0
+                || module == 0
+                || GetModuleFileNameW(module, name_buf.as_mut_ptr(), name_buf.len() as u32) == 0
             {
                 String::from("?")
             } else {
@@ -668,9 +670,9 @@ fn install_crash_filter() {
                         let _ =
                             GetModuleHandleExW(FROM_ADDRESS, address as *const u16, &mut module);
                         let mut name_buf = [0u16; 512];
-                        let name = if module == 0 {
-                            String::from("?")
-                        } else if GetModuleFileNameW(module, name_buf.as_mut_ptr(), 512) == 0 {
+                        let name = if module == 0
+                            || GetModuleFileNameW(module, name_buf.as_mut_ptr(), 512) == 0
+                        {
                             String::from("?")
                         } else {
                             let len = name_buf.iter().position(|&c| c == 0).unwrap_or(0);
@@ -860,7 +862,7 @@ fn main() {
     install_crash_filter();
     // 核心库的所有诊断输出（Fn 监听、电源策略、慢查询耗时…）都汇到同一个启动日志，
     // 否则 `fnkeys:` / `tray menu:` 这类行只在控制台可见，装成 exe 后就丢了。
-    clevo_core::set_log_sink(|line| startup_log(line));
+    clevo_core::set_log_sink(startup_log);
 
     // 从终端/脚本/自动化宿主启动时，本进程会落在宿主的「关就杀树」作业里：
     // 宿主退出会把面板一起带走。先把控制权交给资源管理器，再继续跑。
@@ -1436,10 +1438,10 @@ fn main() {
                 // 界面不会卡。
                 let perf_slot = perf_due.clone();
                 bg_handle.update_if(move |s, _| {
-                    if let Some(mode) = s.take_perf_profile_request() {
-                        if let Ok(mut slot) = perf_slot.lock() {
-                            *slot = Some(mode);
-                        }
+                    if let Some(mode) = s.take_perf_profile_request()
+                        && let Ok(mut slot) = perf_slot.lock()
+                    {
+                        *slot = Some(mode);
                     }
                     false
                 });

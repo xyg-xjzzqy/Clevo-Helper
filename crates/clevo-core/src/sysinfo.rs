@@ -684,10 +684,10 @@ mod imp {
         let Some(var) = value_of(obj, name) else {
             return 0;
         };
-        if let Some(text) = as_string(&var) {
-            if let Ok(v) = text.trim().parse::<u64>() {
-                return v;
-            }
+        if let Some(text) = as_string(&var)
+            && let Ok(v) = text.trim().parse::<u64>()
+        {
+            return v;
         }
         as_i64(&var).filter(|v| *v > 0).map_or(0, |v| v as u64)
     }
@@ -1328,7 +1328,7 @@ impl BatteryHistory {
             .filter(|d| d.full_mwh >= floor)
             .map(|d| d.full_mwh);
         let newest = iter.next()?;
-        let oldest = iter.last().unwrap_or(newest);
+        let oldest = iter.next_back().unwrap_or(newest);
         Some((oldest, newest))
     }
 }

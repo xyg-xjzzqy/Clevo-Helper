@@ -6,16 +6,41 @@ on:
   pull_request:
     branches: [ main ]
 
+# 同一个分支上连续推送时，只跑最新那次，旧的直接取消。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUNE_PERF_WARN: '0'
+
 jobs:
   test:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy
+          components: clippy, rustfmt
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Run rustfmt
+        run: cargo fmt --all --check
+
       - name: Run clippy
         run: cargo clippy --workspace --all-targets
+
       - name: Run workspace tests
         run: cargo test --workspace

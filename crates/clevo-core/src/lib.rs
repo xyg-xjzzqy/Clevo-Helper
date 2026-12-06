@@ -20,8 +20,8 @@ pub mod wmi_fallback;
 
 /// 核心库的日志出口。默认什么都不做；应用启动时装一个 sink 就能把这些行
 /// 落到自己的启动日志里（`crate::startup_log`），不引入日志框架。
-static LOG_SINK: std::sync::OnceLock<std::sync::Mutex<Option<Box<dyn Fn(&str) + Send + Sync>>>> =
-    std::sync::OnceLock::new();
+type LogSink = std::sync::Mutex<Option<Box<dyn Fn(&str) + Send + Sync>>>;
+static LOG_SINK: std::sync::OnceLock<LogSink> = std::sync::OnceLock::new();
 
 pub fn set_log_sink(sink: impl Fn(&str) + Send + Sync + 'static) {
     let slot = LOG_SINK.get_or_init(|| std::sync::Mutex::new(None));

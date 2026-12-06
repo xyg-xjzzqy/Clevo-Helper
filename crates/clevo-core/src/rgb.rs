@@ -34,10 +34,10 @@ impl KeyboardRgbService {
             right: RgbColor::BLUE,
         };
 
-        if let Some(d) = native.try_read_settings(app_settings::KB_EFFECT, 1) {
-            if let Some(m) = RgbEffectMode::from_byte(d[0]) {
-                inner.effect = m;
-            }
+        if let Some(d) = native.try_read_settings(app_settings::KB_EFFECT, 1)
+            && let Some(m) = RgbEffectMode::from_byte(d[0])
+        {
+            inner.effect = m;
         }
         if let Some(d) = native.try_read_settings(app_settings::KB_SPEED, 1) {
             inner.speed = d[0].clamp(1, 10);

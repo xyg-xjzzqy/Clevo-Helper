@@ -62,7 +62,7 @@ mod imp {
             }
             mode.dmDisplayFrequency = hz;
             mode.dmFields |= DM_DISPLAYFREQUENCY;
-            let rc = ChangeDisplaySettingsW(&mut mode, CDS_UPDATEREGISTRY);
+            let rc = ChangeDisplaySettingsW(&mode, CDS_UPDATEREGISTRY);
             if rc == DISP_CHANGE_SUCCESSFUL {
                 Ok(())
             } else {

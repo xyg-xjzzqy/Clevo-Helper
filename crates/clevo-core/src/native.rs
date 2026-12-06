@@ -101,25 +101,18 @@ impl LoadedDchu {
 }
 
 fn candidate_dll_paths() -> Vec<PathBuf> {
-    let mut paths = Vec::new();
     // 1. OEM / driver-installed InsydeDCHU.dll. The copy shipped with the OEM
     //    Control Center is listed first: on P15-23 class boards the DriverStore
     //    copy only exports SetDCHU_Data, while the Control Center copy also
     //    exports SetDCHU_DataEx -- the entry point that carries the request /
     //    response commands (GPU output mode, charge limit, Fn lock).
-    paths.push(PathBuf::from(
-        r"C:\Program Files (x86)\ControlCenter\DCHU\InsydeDCHU.dll",
-    ));
-    paths.push(PathBuf::from(
-        r"C:\Program Files\ControlCenter\DCHU\InsydeDCHU.dll",
-    ));
-    paths.push(PathBuf::from(
-        r"C:\Program Files (x86)\ControlCenter\InsydeDCHU.dll",
-    ));
-    paths.push(PathBuf::from(
-        r"C:\Program Files\ControlCenter\InsydeDCHU.dll",
-    ));
-    paths.push(PathBuf::from(r"C:\Windows\System32\InsydeDCHU.dll"));
+    let mut paths = vec![
+        PathBuf::from(r"C:\Program Files (x86)\ControlCenter\DCHU\InsydeDCHU.dll"),
+        PathBuf::from(r"C:\Program Files\ControlCenter\DCHU\InsydeDCHU.dll"),
+        PathBuf::from(r"C:\Program Files (x86)\ControlCenter\InsydeDCHU.dll"),
+        PathBuf::from(r"C:\Program Files\ControlCenter\InsydeDCHU.dll"),
+        PathBuf::from(r"C:\Windows\System32\InsydeDCHU.dll"),
+    ];
     if let Ok(entries) = std::fs::read_dir(r"C:\Windows\System32\DriverStore\FileRepository") {
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
