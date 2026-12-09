@@ -2288,6 +2288,9 @@ fn colour_card(s: &AppState, t: AppTheme) -> El {
 /// 原厂「色彩配置文件」：列出系统色彩目录里的 ICC/ICM，一键切到主显示器。
 fn icc_card(s: &AppState, t: AppTheme) -> El {
     let current = s.icc_current.clone().unwrap_or_else(|| "未知".to_string());
+    // 徽标也走短名：`sRGB Color Space Profile.icm` 全名要 174px，而右徽标只有
+    // 152px，字形会压出卡片。芯片和徽标用同一个缩法，读起来也对得上号。
+    let current_label = short_profile_name(&current);
     let mut body = col().w_full().gap(8.0).child(
         row()
             .w_full()
@@ -2300,7 +2303,7 @@ fn icc_card(s: &AppState, t: AppTheme) -> El {
                     .grow(1.0)
                     .min_w(0.0),
             )
-            .child(badge(current, t.accent, t)),
+            .child(badge(current_label, t.accent, t)),
     );
     if s.icc_profiles.is_empty() {
         body = body.child(
@@ -2659,15 +2662,25 @@ fn settings_view(s: &AppState, t: AppTheme) -> El {
                         .w_full()
                         .center_y()
                         .gap(8.0)
-                        // 版本号自己占满剩余宽度：原来用 grow 占位块把它挤到 107px，
-                        // 而 "Clevo Helper 2.0.0" 需要 119px，字形会压出卡片。
+                        // 名字和版本拆两行：一行写「Clevo Helper 2.0.1」要 119px，
+                        // 右侧退出按钮吃掉宽度后只剩 107px，字形会压出卡片。
                         .child(
-                            row().grow(1.0).min_w(0.0).child(
-                                text(format!("Clevo Helper {}", env!("CARGO_PKG_VERSION")))
-                                    .font(FONT_BODY_STRONG)
-                                    .color(t.text)
-                                    .truncate(),
-                            ),
+                            col()
+                                .grow(1.0)
+                                .min_w(0.0)
+                                .gap(1.0)
+                                .child(
+                                    text("Clevo Helper".to_string())
+                                        .font(FONT_BODY_STRONG)
+                                        .color(t.text)
+                                        .truncate(),
+                                )
+                                .child(
+                                    text(format!("版本 {}", env!("CARGO_PKG_VERSION")))
+                                        .font(FONT_CAPTION)
+                                        .color(t.text_muted)
+                                        .truncate(),
+                                ),
                         )
                         .child(secondary_button_tx(
                             "quit-app-btn",

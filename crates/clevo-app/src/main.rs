@@ -328,6 +328,7 @@ fn is_probe_run() -> bool {
     ];
     let args: Vec<String> = std::env::args().collect();
     FLAGS.iter().any(|f| args.iter().any(|a| a == f))
+        || args.iter().any(|a| a.starts_with("--temp-trace="))
 }
 
 /// 在 16 MB 栈的线程里建初始状态。
@@ -1310,6 +1311,21 @@ fn main() {
             // 计时埋点（只在设置 CLEVO_TICK_LOG=文件路径 时生效）：用来定位
             // 常驻时的 CPU 去向，正常运行完全不写盘。
             let probe_path = std::env::var_os("CLEVO_TICK_LOG");
+            // 温度埋点（CLEVO_TEMP_TRACE=文件路径 或 --temp-trace=PATH）：每次遥测采样写
+            // 一行「可见性 + 采样值 + 界面里真正落地的温度」。用来核对「收进托盘后
+            // 温度不动」这类现场问题——只看代码猜不准是没采样，还是采样了没推给界面。
+            let trace_path = std::env::args()
+                .find_map(|a| {
+                    a.strip_prefix("--temp-trace=")
+                        .map(std::path::PathBuf::from)
+                })
+                .or_else(|| std::env::var_os("CLEVO_TEMP_TRACE").map(std::path::PathBuf::from));
+            // 诊断：CLEVO_PANEL_TEST=hide-show 时每 12 秒走一遍托盘那条路径收起/唤回
+            // 面板（`hide()` + `dock_bottom_right`），用来复现「收进托盘后温度不动」。
+            let panel_test = std::env::var_os("CLEVO_PANEL_TEST").is_some();
+            let mut panel_test_ms: u64 = 0;
+            let mut panel_test_hidden = false;
+            let state_temp = std::sync::Arc::new(std::sync::atomic::AtomicU8::new(0));
             let mut probe_ticks: u32 = 0;
             let mut probe_work_ms: f64 = 0.0;
             let mut probe_tele_ms: f64 = 0.0;
@@ -1409,6 +1425,21 @@ fn main() {
                 }
 
                 let visible = bg_handle.is_visible();
+
+                if panel_test {
+                    panel_test_ms = panel_test_ms.saturating_add(tick_ms);
+                    if panel_test_ms >= 12_000 {
+                        panel_test_ms = 0;
+                        if panel_test_hidden {
+                            crate::dock_bottom_right(&bg_handle);
+                            crate::startup_log("panel-test: docked back");
+                        } else {
+                            bg_handle.hide();
+                            crate::startup_log("panel-test: hidden");
+                        }
+                        panel_test_hidden = !panel_test_hidden;
+                    }
+                }
 
                 // 屏幕提示条到点自己收；没弹过时这里什么都不做。
                 let probe_osd_t0 = std::time::Instant::now();
@@ -1764,26 +1795,70 @@ fn main() {
                     } else {
                         0
                     });
-                    let snap = TelemetrySnapshot {
-                        telemetry,
-                        cpu_load,
-                        ram_percent: metrics.ram_usage_percent,
-                        ram_used_gb: metrics.ram_used_gb,
-                        ram_total_gb: metrics.ram_total_gb,
-                        on_battery: pwr.on_battery,
-                        battery_percent: pwr.battery_percent,
-                        power_mode,
-                        fan_mode: hw.get_fan_mode(),
-                        turbo_fan: hw.get_turbo_fan(),
-                        emergency_active,
-                    };
+                    // 采样值先存一份：`telemetry` 马上会被移进快照。
+                    let sampled = (
+                        telemetry.cpu_temp_c,
+                        telemetry.gpu_temp_c,
+                        telemetry.is_gpu_active,
+                    );
                     if visible {
-                        bg_handle.update(move |s, _| s.apply_telemetry_snapshot(snap));
+                        let snap = TelemetrySnapshot {
+                            telemetry,
+                            cpu_load,
+                            ram_percent: metrics.ram_usage_percent,
+                            ram_used_gb: metrics.ram_used_gb,
+                            ram_total_gb: metrics.ram_total_gb,
+                            on_battery: pwr.on_battery,
+                            battery_percent: pwr.battery_percent,
+                            power_mode,
+                            fan_mode: hw.get_fan_mode(),
+                            turbo_fan: hw.get_turbo_fan(),
+                            emergency_active,
+                        };
+                        let land = state_temp.clone();
+                        let landed_temp = snap.telemetry.cpu_temp_c;
+                        bg_handle.update(move |s, _| {
+                            land.store(landed_temp, std::sync::atomic::Ordering::Relaxed);
+                            s.apply_telemetry_snapshot(snap)
+                        });
                         ui_stale = false;
                     } else {
-                        // 面板在托盘里：没人看这些数字，只保留熔断需要的判断
-                        // （emergency_active 已经通过 BgShared 单独写回）。
-                        ui_stale = true;
+                        // 面板收在托盘里：遥测照样写进状态（温度、风扇、转速、历史
+                        // 曲线都跟着走），只是**不重建视图树**——省下来的正是每秒
+                        // 一次的布局成本。这样唤回面板时第一帧就是此刻的温度，
+                        // 历史曲线也不会在托盘期留一段虚假的平地。
+                        // 负载/内存/电池那几项按需采样不在这里写：它们由可见态采样，
+                        // 托盘期写 0 会让刚唤回的第一帧显示成 0%。
+                        let land = state_temp.clone();
+                        bg_handle.update_if(move |s, _| {
+                            land.store(telemetry.cpu_temp_c, std::sync::atomic::Ordering::Relaxed);
+                            s.apply_hidden_telemetry(telemetry);
+                            false
+                        });
+                        ui_stale = false;
+                    }
+                    if let Some(path) = trace_path.as_ref() {
+                        let win32 = panel_on_screen(&bg_handle);
+                        let line = format!(
+                            "t={:.0}s cpu={} gpu={} gpu_on={} mode={:?} vis_rune={} vis_win32={} applied={} state={}\n",
+                            start.elapsed().as_secs_f32(),
+                            sampled.0,
+                            sampled.1,
+                            sampled.2,
+                            power_mode,
+                            visible,
+                            win32,
+                            visible,
+                            state_temp.load(std::sync::atomic::Ordering::Relaxed),
+                        );
+                        if let Ok(mut f) = std::fs::OpenOptions::new()
+                            .create(true)
+                            .append(true)
+                            .open(path)
+                        {
+                            use std::io::Write;
+                            let _ = f.write_all(line.as_bytes());
+                        }
                     }
                     // 风扇曲线跟着刚采到的温度走，托盘期也照常调速——否则用户
                     // 收起面板就等于曲线失灵。
@@ -2217,6 +2292,31 @@ mod tests {
         assert!(s.auto_start_intent);
         // 模拟运行不会真去注册任务，实际状态保持原样。
         assert!(!s.auto_start);
+    }
+
+    /// 托盘期（面板藏着）也要把遥测落进状态：温度、风扇、历史曲线都得跟着走，
+    /// 否则「收进后台一阵子再唤回」的第一帧就是旧温度，曲线还会缺一段。
+    /// 但负载/内存/电池那几项归可见态采样管，这里不能写 0。
+    #[test]
+    fn hidden_telemetry_refreshes_temps_without_zeroing_the_load() {
+        let mut s = AppState::new(false);
+        s.cpu_load = 42.0;
+        s.ram_percent = 63.0;
+        let before_hist = s.temp_history.len();
+
+        let mut telemetry = s.telemetry.clone();
+        telemetry.cpu_temp_c = 55;
+        telemetry.gpu_temp_c = 61;
+        telemetry.is_gpu_active = true;
+        s.apply_hidden_telemetry(telemetry);
+
+        assert_eq!(s.telemetry.cpu_temp_c, 55);
+        assert_eq!(s.telemetry.gpu_temp_c, 61);
+        assert_eq!(s.temp_history.last(), Some(&(55, 61)));
+        assert!(s.temp_history.len() >= before_hist);
+        // 按需采样的数字必须原样留着。
+        assert_eq!(s.cpu_load, 42.0);
+        assert_eq!(s.ram_percent, 63.0);
     }
 
     /// 睡眠醒来后，EC 可能已经被固件/原厂服务拨回默认：模式、风扇、背光、

@@ -58,6 +58,7 @@
 - **登录后只在托盘里待着，不弹面板**：任务动作带 `--minimized`，面板以 `App::windowless()` 起动——不建窗口、不抢焦点，常驻内存约 20 MB；点托盘图标、按 `Ctrl+Q`、或再运行一次 exe 才会真正建窗，并且建好第一帧就吸附到右下角（补 20 轮 × 150 ms 重试，避免 rune 先把窗口摆在左上角再飞过来）。
 - **登录那一刻不做重采样**：存储服务、WMI 性能计数器、`powercfg /batteryreport` 合计一秒多的开销，在 `--minimized` 起动时全部推后到第一次显示（日志里只有 `tray menu` 与 `event loop start`）；普通启动也不会重复采两轮——是否补采由「windowless 起」这个标记决定，而不是用 `!was_visible` 判断（窗口本来就是先建好再显示）。
 - **被别人「连坐」关闭的问题已经处理掉**：从终端、构建脚本或自动化宿主（PowerShell / cmd / Windows Terminal / node / python…）启动时，面板是对方的子进程，对方一退出——尤其是「关掉就把整棵子进程树杀掉」的宿主——面板会跟着消失。现在启动早期查一次父进程（`parent_process()` 走 Toolhelp 快照，`is_killer_host()` 判定终端类宿主，`in_killer_job()` 再看有没有 `KILL_ON_JOB_CLOSE` 的作业对象），命中就把自己交给 `explorer.exe` 重新拉起一份、自己退出：新进程父进程是资源管理器，之后谁退出都不影响它。资源管理器双击、开始菜单快捷方式、登录计划任务（父进程是 `svchost`）都不触发换手，正常使用路径没有多余重启。
+- **收进托盘也在刷新温度**：托盘期采样本来就没停（节拍只是从 100 ms 放宽到 250 ms、遥测 2 秒一次），但以前不把结果写进状态——面板里显示的仍是收起那一刻的温度，最长 45 点的温度曲线在托盘期会留一段平地，唤回的第一帧也是旧数字。现在托盘分支走 `apply_hidden_telemetry()`：只更新遥测与曲线，不碰 `cpu_load / ram / battery`（那几项归可见态采样，写 0 会让唤回第一帧显示成 0%），并用 `update_if` 返回 `false` 阻止重建视图树——托盘期仍然只有 2–3% 单核、两三个 MB 工作集。现场排查用 `--temp-trace=PATH`（每拍一行 `vis_rune/vis_win32/applied/state`）与 `CLEVO_PANEL_TEST=hide-show`（每 12 秒自动收起/唤回一次）。
 - **睡醒之后和 EC 对一次账**：睡眠期间 EC 会被固件、原厂服务或 Fn 键改掉——模式回到默认、强冷被撤、背光关掉、充电上限被清、除尘被留在「跑着」的状态。面板以前一直拿着睡前的值，界面说「性能 + 强冷开着」而风扇其实在自动档，比不显示更糟。现在节拍线程用**墙钟**测间隔（QPC 在部分机器进 S3 后不前进，用它量出来和没睡一样），一次跳 20 秒以上判定刚醒，随即把模式、风扇策略与偏移、强冷、背光、充电上限、触摸板逐项读回并写成用户选的那样；除尘无条件先停一次，熔断在跑时不去抢它的强冷。真的补了设置才弹提示条（标题「已从睡眠唤醒」，详情逐项列出改了什么），读回来一致就只写状态条不打扰。排查用 `--resume-probe` 与 `--resume-probe drift`（后者先把硬件故意改成「睡醒后被重置」的样子再对账，是可复现的替身）。
 
 ### 1. 概览页（G-Helper 式一眼控制）
@@ -162,6 +163,9 @@
 | **关掉启动它的那个程序，面板也一起消失** | 面板是那个程序的子进程，对方退出时 Windows 会把整棵子进程树清掉（终端、脚本宿主、自动化进程都这么干） | 启动时检测父进程（`is_killer_host()` + `in_killer_job()`），命中就交给 `explorer.exe` 重新拉起并自退；回归测试 `the_hosts_that_kill_their_children_are_known` |
 | 睡眠醒来后界面说「强冷开着」，风扇其实在自动档；充电上限、背光也被悄悄重置 | 面板只在启动时读一次 EC，睡眠期间固件/原厂服务改掉的状态没人发现 | 节拍线程用墙钟间隔判睡醒（≥20 s），醒来逐项读回并把用户意图写回；除尘无条件先停；有改动才弹提示条；回归测试 `a_wake_up_puts_the_user_choices_back_on_the_hardware`、`a_long_clock_jump_is_treated_as_a_wake_up` |
 | 排查开关（`--resume-probe` 等）跑出来是空文件 | 诊断运行也被「交接给资源管理器」逻辑接走了，输出跟着新进程跑掉 | `is_probe_run()` 让一次性诊断开关跳过换手 |
+| **收进托盘一阵子再唤回，温度还是收起时的数字，曲线中间一段平的** | 托盘期采样在跑，但快照只推给可见态（`apply_telemetry_snapshot`），状态里的温度与 `temp_history` 停在收起那一刻 | 新增 `apply_hidden_telemetry()`：只更新遥测与曲线、不动负载类字段，配 `update_if` 返回 `false` 不重建视图树；回归测试 `hidden_telemetry_refreshes_temps_without_zeroing_the_load`；托盘期实测 3.06% 单核 / 2.6–5.8 MB |
+| 色彩配置文件徽标把卡片撑破 | 徽标直接显示 ICC 全名（`sRGB Color Space Profile.icm` 要 174px，位置只有 152px） | 徽标改走 `short_profile_name()`，与芯片用同一个缩法 |
+| 设置页底部「Clevo Helper 2.0.1」压出卡片 | 版本号与右侧「退出程序」按钮挤在同一行，剩余只有 107px 而文本要 119px | 拆两行：「Clevo Helper」+「版本 x.y.z」 |
 
 ---
 
@@ -350,6 +354,21 @@ Get-CimInstance Win32_Process -Filter "Name='clevo-app.exe'" |
 ```
 
 「点了自动但强冷还亮着」这类现象，用 `--turbo-state` 一次就能分清是面板状态错还是 EC 状态错。
+
+### 排查「收进托盘后温度不动」
+
+```powershell
+# 每拍写一行：t=.. cpu=.. gpu=.. vis_rune=.. vis_win32=.. applied=.. state=..
+.\target\debug\clevo-app.exe "--temp-trace=out\temp-trace.log"
+
+# 每 12 秒自动收起/唤回一次面板，不必手动点托盘，半小时就能留下完整轨迹
+$env:CLEVO_PANEL_TEST='hide-show'
+.\target\debug\clevo-app.exe
+```
+
+`applied` 表示这一拍有没有把快照推给界面线程，`state` 是界面真正拿到的温度——
+两者一起看就能分清是「没采样」「采样了没推」「推了但没重绘」中的哪一种。这两个开关
+也进了 `is_probe_run()`，带上它们启动时不会被「交接给资源管理器」吞掉输出。
 
 ### 无头渲染（调界面时用）
 

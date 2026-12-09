@@ -732,6 +732,23 @@ impl AppState {
         self.status_message.as_deref()
     }
 
+    /// 面板收在托盘里时的遥测落地：只更新硬件读数与历史曲线，**不动**负载/
+    /// 内存/电池这些按需采样的数字（它们归可见态采样管，这里写 0 会让刚唤回的
+    /// 第一帧显示成 0%）。调用方用 `update_if` + 返回 false 避免重建视图树。
+    pub fn apply_hidden_telemetry(&mut self, telemetry: TelemetryData) {
+        let cpu_t = telemetry.cpu_temp_c;
+        let gpu_t = if telemetry.is_gpu_active {
+            telemetry.gpu_temp_c
+        } else {
+            0
+        };
+        if self.temp_history.len() >= 45 {
+            self.temp_history.remove(0);
+        }
+        self.temp_history.push((cpu_t, gpu_t));
+        self.telemetry = telemetry;
+    }
+
     pub fn apply_telemetry_snapshot(&mut self, snap: TelemetrySnapshot) {
         if let Some(exp) = self.status_expires_at
             && Instant::now() >= exp
